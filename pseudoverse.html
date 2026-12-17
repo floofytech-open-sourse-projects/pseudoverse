@@ -1,0 +1,2956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PSEUDOVERSE</title>
+<meta name="claude:search" content="PSEUDOVERSE is a browser roguelike with factions, drunk mechanics, save slots, pixel sprites, a sprite editor, and a full in-game editor for rules, text, controls, tiles, items, entities and dialog.">
+<style>
+[hidden] { display: none !important; }
+:root {
+  color-scheme: dark;
+  --bg: #0b0b0c; --panel: #141416; --panel-2: #1c1c20;
+  --text: #d8d8d8; --muted: #7a7a84; --accent: #7fd1ae;
+  --danger: #e06c6c; --border: #2a2a30;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f4f4f1; --panel: #ffffff; --panel-2: #ececE7;
+    --text: #222; --muted: #666; --accent: #1f7a57; --danger: #b03a3a; --border: #cfcfc8;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f4f1; --panel: #ffffff; --panel-2: #ececE7;
+  --text: #222; --muted: #666; --accent: #1f7a57; --danger: #b03a3a; --border: #cfcfc8;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); }
+body { padding: env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0); }
+
+.app { display: grid; grid-template-columns: 1fr 320px; height: 100%; }
+@media (max-width: 860px) { .app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } }
+#stage { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; overflow: auto; min-width: 0; }
+#vbar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 8px; }
+#vbar button { padding: 5px 10px; font-size: 13px; }
+#viewer { position: relative; flex: 0 0 auto; min-height: min(240px, 40vh); max-width: 100%; max-height: 62vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: grab; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#viewer.dragging { cursor: grabbing; user-select: none; }
+#screen { font-family: var(--mono); font-size: calc(clamp(11px, 2.2vw, 18px) * var(--zoom, 1)); line-height: 1.15; white-space: pre; padding: 12px 14px; display: block; width: max-content; margin: 0 auto; }
+body.fs aside { display: none; }
+body.fs .app { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+body.fs #stage { overflow: hidden; justify-content: flex-start; padding: 8px; }
+body.fs #viewer { flex: 1 1 0; min-height: 140px; max-height: none; width: 100%; }
+body.fs #log { max-height: 60px; }
+#fsBtn { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 8px); z-index: 40; width: 44px; height: 44px; padding: 0; font-size: 20px; line-height: 1; border-radius: 50%; background: var(--panel-2); opacity: .92; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+#cv { image-rendering: pixelated; display: block; margin: 0 auto; max-width: none; }
+#hud { font-family: var(--mono); font-size: 13px; margin-top: 10px; white-space: pre-wrap; color: var(--muted); max-width: 100%; }
+#log { font-size: 13px; margin-top: 8px; max-height: 110px; overflow-y: auto; width: 100%; max-width: 620px; color: var(--muted); }
+#log div { padding: 2px 0; }
+aside { background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; padding: 12px; }
+@media (max-width: 860px) { aside { border-left: none; border-top: 1px solid var(--border); max-height: 40vh; } }
+aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 14px 0 6px; }
+aside h2:first-child { margin-top: 0; }
+.credit { font-size: 11px; color: var(--muted); margin-top: 18px; border-top: 1px solid var(--border); padding-top: 8px; }
+button { font: inherit; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .4; cursor: default; }
+button.primary, button.active { background: var(--accent); color: #051; border-color: var(--accent); }
+button.danger { color: var(--danger); }
+input, select, textarea { font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; width: 100%; min-width: 0; }
+input[type=checkbox] { width: auto; }
+input[type=color] { padding: 2px; height: 34px; }
+textarea { min-height: 56px; resize: vertical; font-family: var(--mono); font-size: 12px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+.row > * { flex: 1; min-width: 0; }
+.row > button { flex: 0 0 auto; }
+.small { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.hint { font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
+
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+.overlay.open { display: flex; }
+.modal { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; width: min(560px, 100%); max-height: 90vh; overflow-y: auto; }
+.modal h3 { margin: 0 0 10px; }
+.modal .choices button { display: block; width: 100%; text-align: left; margin: 6px 0; }
+.dialog-text { font-size: 16px; margin: 8px 0; line-height: 1.4; }
+.slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 8px; font-size: 13px; display: none; z-index: 120; }
+.toast.show { display: block; }
+#lic { z-index: 100; }
+#licText { white-space: pre-wrap; font-size: 12px; line-height: 1.5; max-height: 52vh; overflow: auto; background: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 6px; }
+
+/* editor */
+#editor { position: fixed; inset: 0; background: var(--bg); z-index: 60; display: none; flex-direction: column; }
+#editor.open { display: flex; }
+#editor header { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+#editor header h3 { margin: 0 auto 0 0; font-size: 15px; }
+#editor .body { display: grid; grid-template-columns: 200px 1fr 260px; flex: 1; min-height: 0; }
+@media (max-width: 1000px) { #editor .body { grid-template-columns: 1fr; overflow-y: auto; } }
+#edNav { border-right: 1px solid var(--border); padding: 10px; overflow-y: auto; background: var(--panel); }
+#edNav button { display: block; width: 100%; text-align: left; margin-bottom: 4px; }
+#edMain { padding: 14px; overflow: auto; }
+#edMain h2 { font-size: 15px; margin: 18px 0 8px; }
+#edMain h2:first-child { margin-top: 0; }
+#edSide { border-left: 1px solid var(--border); padding: 12px; overflow-y: auto; background: var(--panel); }
+#edSide h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 14px 0 6px; }
+.field { margin: 8px 0; }
+.field > label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+.check { display: block; font-size: 13px; margin: 8px 0; }
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin: 10px 0; background: var(--panel); }
+.card.sub { background: var(--bg); padding: 8px; margin: 6px 0; }
+.card .head { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+@media (max-width: 700px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+.problem { font-size: 13px; padding: 6px 8px; border-left: 3px solid var(--danger); margin: 6px 0; background: var(--bg); }
+.problem.ok { border-color: var(--accent); }
+.sprite-list button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; margin-bottom: 4px; }
+.sprite-list canvas { width: 32px; height: 32px; image-rendering: pixelated; flex: 0 0 32px; }
+#spCanvas { image-rendering: pixelated; border: 1px solid var(--border); touch-action: none; cursor: crosshair; max-width: 100%; height: auto;
+  background: repeating-conic-gradient(#2a2a2e 0 25%, #1c1c20 0 50%) 0 0 / 16px 16px; }
+.sprite-wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.palette-row { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.palette-row button { min-width: 40px; font-family: var(--mono); }
+.palette-row input[type=color] { width: 56px; flex: 0 0 56px; }
+#touch { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 12px; width: 100%; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-touch-callout: none; }
+.tpad { display: grid; grid-template-columns: repeat(3, 68px); grid-template-rows: repeat(3, 68px); gap: 6px; }
+.tpad button { font-size: 22px; border-radius: 14px; min-height: 0; padding: 0; }
+.tpad span { display: block; }
+.tacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: min(380px, 100%); }
+.tacts button { min-height: 46px; font-size: 13px; border-radius: 10px; }
+#tPlayer { font-size: 13px; }
+#touch button { touch-action: manipulation; }
+#cv3 { display: block; width: 100%; height: min(62vh, 520px); min-height: 260px; touch-action: none; cursor: grab; }
+#viewer.v3 { width: 100%; }
+body.fs #cv3 { height: 100%; }
+#lvCv { image-rendering: pixelated; max-width: 100%; border: 1px solid var(--border); cursor: crosshair; margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <section id="stage">
+    <div id="vbar">
+      <button id="vZoomOut" aria-label="Zoom out">−</button>
+      <button id="vZoomIn" aria-label="Zoom in">+</button>
+      <button id="vFit">Fit</button>
+      <button id="vFollow" data-nol10n>Follow: on</button>
+      <button id="vFull" data-nol10n>Full screen</button>
+      <button id="v3D" data-nol10n>3D: off</button>
+      <button id="vCam" data-nol10n>Camera: orbit</button>
+      <button id="vRotL" aria-label="Rotate camera left" title="Rotate camera left">⟲</button>
+      <button id="vRotR" aria-label="Rotate camera right" title="Rotate camera right">⟳</button>
+    </div>
+    <div id="viewer">
+      <div id="screen" tabindex="0"></div>
+      <canvas id="cv" hidden></canvas>
+      <canvas id="cv3" hidden title="Drag to look, wheel to zoom"></canvas>
+    </div>
+    <div id="hud"></div>
+    <div id="log"></div>
+    <div id="touch" hidden>
+      <div class="tpad">
+        <span></span><button data-tm="up" aria-label="Move up">▲</button><span></span>
+        <button data-tm="left" aria-label="Move left">◀</button><button data-tm="wait" aria-label="Wait a turn">Wait</button><button data-tm="right" aria-label="Move right">▶</button>
+        <span></span><button data-tm="down" aria-label="Move down">▼</button><span></span>
+      </div>
+      <div class="tacts">
+        <button data-ta="attack">Attack</button>
+        <button data-ta="eat">Eat</button>
+        <button data-ta="pickup">Pick up</button>
+        <button data-ta="drop">Drop</button>
+        <button data-ta="give">Give</button>
+        <button data-ta="talk">Talk</button>
+        <button data-ta="inventory">Items</button>
+        <button data-ta="menu">Menu</button>
+      </div>
+      <button id="tPlayer" data-nol10n hidden>Controlling: P1</button>
+    </div>
+  </section>
+  <aside>
+    <h2>Game</h2>
+    <div class="row"><button class="primary" id="btnSolo">New Solo</button><button id="btnCoop">New Co-op</button></div>
+    <div class="row"><button id="btnSave">Save</button><button id="btnLoad">Load</button><button id="btnMenu">Menu</button></div>
+    <div class="row"><button id="btnInv">Inventory</button><button id="btnUndo">Undo turn</button></div>
+    <h2>Editor</h2>
+    <div class="row"><button id="btnEditor">Open Editor</button></div>
+    <h2>Controls</h2>
+    <div class="small" id="controlsText" data-nol10n></div>
+    <h2>Options</h2>
+    <label class="small"><input type="checkbox" id="optSprites"> Use sprites instead of text</label>
+    <label class="small"><input type="checkbox" id="opt3D"> 3D mode</label>
+    <label class="small"><input type="checkbox" id="optTheme"> Light theme</label>
+    <div class="row"><button id="btnLicense">License &amp; About</button></div>
+    <div class="credit">Created using FloofyTech-pseudoverse</div>
+  </aside>
+</div>
+
+<button id="fsBtn" data-nol10n aria-label="Toggle full screen" title="Full screen">⛶</button>
+
+<div class="overlay" id="ov"><div class="modal" id="md"></div></div>
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="lic">
+  <div class="modal" style="width:min(760px,100%)">
+    <h3>Software License Agreement</h3>
+    <div class="small" style="margin-bottom:8px">Pseudoverse is licensed by FloofyTech. Read the agreement before you continue.</div>
+    <div id="licText"></div>
+    <label class="check" id="licCheckRow"><input type="checkbox" id="licCheck"> I have read and agree to this license.</label>
+    <div class="row">
+      <button class="primary" id="licAccept" disabled>Accept and continue</button>
+      <button id="licDecline">Decline</button>
+      <button id="licClose" hidden>Close</button>
+    </div>
+    <p class="small" id="licMsg"></p>
+  </div>
+</div>
+
+<div id="editor">
+  <header>
+    <h3>PSEUDOVERSE Editor</h3>
+    <button id="edExport">Export JSON</button>
+    <button id="edImport">Import JSON</button>
+    <button id="edReset">Reset to defaults</button>
+    <button id="edApply" class="primary">Apply &amp; Restart</button>
+    <button id="edClose">Close</button>
+  </header>
+  <div class="body">
+    <nav id="edNav"></nav>
+    <main id="edMain"></main>
+    <aside id="edSide"></aside>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   LICENSE — shown on opening. Must be accepted to play.
+   ===================================================================== */
+const LICENSE_VERSION = "1.0";
+const LICENSE_TEXT = `FLOOFYTECH PSEUDOVERSE
+SOFTWARE USE, MODIFICATION, AND DISTRIBUTION LICENSE
+License Version: 1.0
+Licensor: FloofyTech
+Software: Pseudoverse
+License Classification: Custom Source-Available Software License
+
+
+PREAMBLE
+This Software License Agreement ("Agreement") establishes the terms and conditions governing the use, modification, reproduction, and distribution of the Pseudoverse software development framework ("Software"), developed and maintained by FloofyTech ("Licensor").
+This Agreement is intended to promote software development, technological innovation, and community collaboration while preserving the intellectual property rights, attribution requirements, and identity of the original Software.
+The Licensor permits individuals and organizations to utilize, modify, and adapt the Software for personal, educational, and commercial purposes, subject to the restrictions established herein.
+By exercising any rights granted under this Agreement, the Licensee accepts and agrees to comply with its provisions.
+
+
+ARTICLE I. DEFINITIONS
+1.1. "Software"
+Refers to Pseudoverse, including its source code, executable components, development tools, associated libraries, documentation, and related materials distributed under this Agreement.
+1.2. "Licensor"
+Refers to FloofyTech, the original developer and rights holder of the Software.
+1.3. "Licensee"
+Refers to any individual, organization, corporation, or other legal entity exercising rights granted under this Agreement.
+1.4. "Modified Software"
+Refers to any version of the Software that incorporates alterations, additions, improvements, adaptations, or other modifications to its original source code.
+1.5. "User-Created Content"
+Refers to games, applications, interactive experiences, digital assets, scripts, and other independently developed works created utilizing the Software.
+1.6. "Commercial Distribution"
+Refers to the sale, paid licensing, or other distribution of the Software or Modified Software in exchange for monetary compensation or direct economic consideration.
+
+
+ARTICLE II. GRANT OF LICENSE
+2.1. General Authorization
+Subject to the terms of this Agreement, the Licensor grants the Licensee a non-exclusive, worldwide, royalty-free license to:
+a. Download, install, execute, and utilize the Software.
+b. Access, examine, study, and modify its source code.
+c. Utilize the Software for personal, educational, research, nonprofit, or commercial purposes.
+d. Develop, publish, distribute, and monetize User-Created Content.
+e. Redistribute the Software or Modified Software in accordance with this Agreement.
+2.2. Commercial Development
+Commercial utilization of the Software, including customized or Modified Software, is expressly permitted.
+Licensees may develop and commercially distribute products created using the Software without obtaining additional authorization from the Licensor.
+2.3. Royalty-Free Use
+No royalty, revenue-sharing obligation, subscription fee, or commercial licensing payment shall be required solely for developing, distributing, or monetizing User-Created Content.
+
+
+ARTICLE III. OWNERSHIP OF USER-CREATED CONTENT
+3.1. Independent Ownership
+All intellectual property rights associated with original User-Created Content shall remain with their respective creators or lawful rights holders.
+The Licensor shall not acquire ownership of User-Created Content solely because such content was developed using the Software.
+3.2. Commercial Rights
+Licensees may:
+a. Sell products developed using the Software.
+b. Distribute User-Created Content commercially or noncommercially.
+c. Retain proprietary ownership of independently developed source code.
+d. Apply independent licensing conditions to their original creations.
+e. Monetize User-Created Content without additional authorization from FloofyTech.
+3.3. Exemption from Share-Alike
+User-Created Content shall not automatically become subject to the share-alike requirements of this Agreement.
+Such requirements shall apply exclusively to the Software and modifications derived from its original source code.
+3.4. Embedded Software Components
+Original Pseudoverse components incorporated into distributed products shall remain subject to this Agreement.
+The inclusion of such components shall not, by itself, transfer ownership of independently developed User-Created Content to the Licensor.
+
+
+ARTICLE IV. MODIFICATION AND SHARE-ALIKE
+4.1. Modification Rights
+Licensees are expressly authorized to modify, extend, optimize, and customize the Software for personal, educational, nonprofit, or commercial development purposes.
+4.2. Redistribution of Modified Software
+Licensees distributing Modified Software must:
+a. Preserve all applicable copyright notices.
+b. Identify Pseudoverse as the original Software.
+c. Make the corresponding modified engine source code available to recipients.
+d. Distribute Modified Software under the terms of this Agreement.
+e. Include an accessible copy of this Agreement.
+4.3. Share-Alike Requirements
+Modified Software distributed to third parties shall remain subject to the same licensing conditions as the original Software.
+Licensees shall not impose additional restrictions that conflict with the permissions granted herein.
+4.4. Independent Software
+The share-alike provisions shall not automatically extend to independently developed applications, games, assets, or unrelated software components.
+
+
+ARTICLE V. COMMERCIAL REDISTRIBUTION RESTRICTIONS
+5.1. Prohibition on Commercial Engine Redistribution
+Licensees shall not sell, commercially sublicense, or otherwise monetize the Software or Modified Software as a standalone software engine, development framework, or substantially equivalent competing product without prior written authorization from the Licensor.
+5.2. Permitted Commercial Modifications
+Licensees are permitted to modify the Software to accommodate commercial development requirements.
+Such modifications may be utilized in the creation, operation, and distribution of commercial products.
+5.3. Commercial Products
+The restrictions established in Section 5.1 shall not prohibit:
+a. The commercial distribution of games developed using the Software.
+b. The sale of applications created using Modified Software.
+c. The internal commercial utilization of customized versions of the Software.
+d. The distribution of finished products incorporating necessary runtime components of the Software.
+5.4. Prohibition on Unauthorized Commercial Relicensing
+Licensees shall not relicense the Software or Modified Software as independently owned proprietary engine software.
+No Licensee shall claim exclusive commercial rights over the original Software or its existing codebase.
+
+
+ARTICLE VI. ATTRIBUTION REQUIREMENTS
+6.1. Mandatory Attribution
+All publicly distributed User-Created Content developed using the Software must acknowledge Pseudoverse and its original developer.
+The required attribution shall be:
+"Created using FloofyTech-pseudoverse"
+6.2. Attribution Placement
+Attribution must be reasonably accessible to end users and may appear within:
+a. Application credits.
+b. About or information menus.
+c. Accompanying documentation.
+d. Product descriptions.
+e. Other reasonably accessible notices.
+6.3. Preservation of Copyright Notices
+Licensees shall not remove, conceal, falsify, or misrepresent original copyright notices or licensing information contained within the Software.
+6.4. No Transfer of Ownership
+Compliance with the attribution requirement does not grant ownership rights over Pseudoverse or FloofyTech's intellectual property.
+
+
+ARTICLE VII. TRADEMARKS AND BRAND IDENTITY
+7.1. Reservation of Rights
+All rights held by the Licensor in the Pseudoverse and FloofyTech names, logos, trademarks, and associated brand identifiers are expressly reserved.
+7.2. Unauthorized Representation
+Licensees shall not:
+a. Represent Modified Software as an official FloofyTech release without authorization.
+b. Claim ownership of the original Pseudoverse identity.
+c. Use FloofyTech branding in a manner falsely suggesting endorsement, sponsorship, or affiliation.
+d. Seek registration of the original Pseudoverse name or branding as their exclusive trademark.
+7.3. Permitted Identification
+Licensees may truthfully identify Pseudoverse as the underlying technology used in their products for attribution, documentation, and technical identification purposes.
+
+
+ARTICLE VIII. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE," WITHOUT WARRANTY OF ANY KIND, WHETHER EXPRESS OR IMPLIED.
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR DISCLAIMS ALL WARRANTIES, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+THE LICENSOR DOES NOT WARRANT THAT THE SOFTWARE WILL OPERATE WITHOUT INTERRUPTION, ERROR, OR DEFECT.
+USE OF THE SOFTWARE SHALL BE AT THE LICENSEE'S OWN RISK.
+
+
+ARTICLE IX. LIMITATION OF LIABILITY
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR SHALL NOT BE LIABLE FOR INDIRECT, INCIDENTAL, CONSEQUENTIAL, SPECIAL, OR EXEMPLARY DAMAGES ARISING FROM THE USE, MODIFICATION, OR DISTRIBUTION OF THE SOFTWARE.
+THIS INCLUDES DAMAGES RESULTING FROM LOSS OF DATA, BUSINESS INTERRUPTION, LOSS OF PROFITS, OR SOFTWARE MALFUNCTION.
+
+
+ARTICLE X. TERMINATION
+10.1. Breach of Agreement
+The license granted hereunder shall terminate upon a material violation of this Agreement.
+10.2. Reinstatement
+The Licensor may reinstate terminated rights upon satisfactory correction of the violation.
+10.3. Previously Distributed Works
+Termination of an individual Licensee's rights shall not automatically terminate the rights of compliant third-party recipients.
+10.4. Surviving Provisions
+Provisions concerning intellectual property ownership, attribution, warranty disclaimers, and limitations of liability shall survive termination to the extent legally applicable.
+
+
+ARTICLE XI. RESERVATION OF RIGHTS
+All rights not expressly granted under this Agreement are reserved by their respective rights holders.
+Nothing herein shall be construed as transferring ownership of the original Software, its source code, or FloofyTech's intellectual property to any Licensee.
+
+
+ARTICLE XII. ENTIRE AGREEMENT
+This Agreement constitutes the terms governing use, modification, and redistribution of the Software under this license.
+Any amendment or exception must be expressly authorized by the Licensor.
+If any provision of this Agreement is determined to be unenforceable, the remaining provisions shall continue in effect to the extent permitted by applicable law.
+
+
+END OF LICENSE
+FloofyTech
+Pseudoverse
+Software Use, Modification, and Distribution License
+Version 1.0`;
+
+const License = {
+  KEY: "pseudoverse.license.accepted",
+  accepted() { try { return localStorage.getItem(this.KEY) === LICENSE_VERSION; } catch { return false; } },
+  open(gate) {
+    $("licText").textContent = Data.get().licenseText || LICENSE_TEXT;
+    $("licCheck").checked = false;
+    $("licAccept").disabled = true;
+    $("licMsg").textContent = "";
+    $("licCheckRow").hidden = !gate;
+    $("licAccept").hidden = !gate;
+    $("licDecline").hidden = !gate;
+    $("licClose").hidden = gate;
+    $("lic").classList.add("open");
+  },
+  close() { $("lic").classList.remove("open"); },
+  isOpen() { return $("lic").classList.contains("open"); },
+  accept() {
+    try { localStorage.setItem(this.KEY, LICENSE_VERSION); } catch {}
+    this.close();
+    Title.show();
+  },
+  decline() {
+    $("licMsg").textContent = "You must accept the license to use Pseudoverse. Reload the page to see this notice again.";
+    $("licAccept").disabled = true;
+    $("licDecline").disabled = true;
+    $("licCheck").disabled = true;
+  }
+};
+
+/* =====================================================================
+   UTILITIES
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const Util = {
+  rnd: (n) => Math.floor(Math.random() * n),
+  range: (min, max) => min + Math.floor(Math.random() * (max - min + 1)),
+  pick: (a) => a[Math.floor(Math.random() * a.length)],
+  clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)),
+  clone: (o) => JSON.parse(JSON.stringify(o)),
+  uid: () => Math.random().toString(36).slice(2) + Date.now().toString(36),
+  esc: (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+  fill: (t, vars = {}) => String(t ?? "").replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)),
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  parseCells(s) {
+    return String(s || "").split(/\s+/).filter(Boolean)
+      .map((t) => t.split(",").map(Number))
+      .filter(([x, y]) => Number.isInteger(x) && Number.isInteger(y));
+  },
+  sanitizeId: (s) => String(s || "").trim().replace(/[.\s]+/g, "_"),
+  getPath(obj, path) { return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj); },
+  setPath(obj, path, value) {
+    const parts = path.split(".");
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (cur[parts[i]] == null) cur[parts[i]] = {};
+      cur = cur[parts[i]];
+    }
+    cur[parts[parts.length - 1]] = value;
+  },
+  keyLabel(k) {
+    const map = { " ": "Space", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Escape: "Esc" };
+    return map[k] ?? String(k || "—").toUpperCase();
+  }
+};
+
+/* =====================================================================
+   DEFAULT DATA — every rule, string, key, sprite and entity lives here.
+   ===================================================================== */
+const DEFAULT_DATA = {
+  strings: {
+    title: "PSEUDOVERSE",
+    titleMenu: "1) Load Save\n2) Play Alone\n3) Play With Friend\n4) Quit",
+    titleHint: "Press 1–4, or use the sidebar.",
+    goodbye: "Goodbye.",
+    deathText: "HERE WE MOURN THE DEATH OF A HERO",
+    worldShift: "The world shifts around you.",
+    newArea: "You've wandered into a new area.",
+    playerDown: "{who} is down.",
+    reviveMsg: "{who} is back on their feet.",
+    struck: "You strike the {name}.",
+    ateGround: "You eat the {item} on the ground.",
+    ate: "You eat some {item}.",
+    drank: "You drink the {item}.",
+    pickedUp: "Picked up {item}.",
+    dropped: "Dropped {item}.",
+    gaveItem: "You gave {item} to {faction}.",
+    soloOnly: "{action} is only available in SOLO mode.",
+    joined: "You have joined {faction}!",
+    joinLabel: "I want to join {faction}",
+    leave: "Leave",
+    cont: "Continue",
+    saved: "Saved to slot {slot}.",
+    saveFailed: "Save failed (storage unavailable).",
+    loaded: "Loaded slot {slot}.",
+    empty: "(empty)",
+    dispLine: "Disposition: {disp} ({state}) · Your status: {status}",
+    taskLine: "Task: {task}",
+    hostile: "HOSTILE",
+    neutral: "NEUTRAL",
+    member: "MEMBER",
+    outsider: "OUTSIDER",
+    hudHp: "{who} HP: {hp}",
+    drunkStatus: "Status: DRUNK — enemies may ignore you; factions love you.",
+    factionsHeader: "Factions:",
+    factionLine: "{glyph} {name}: {disp} ({state}){you}",
+    youTag: " (YOU)",
+    inventoryTitle: "Inventory ({who})",
+    menuTitle: "Save / Load",
+    saveTitle: "Save to slot",
+    loadTitle: "Load from slot",
+    slotLabel: "Slot {n}",
+    coopTag: "CO-OP",
+    soloTag: "SOLO",
+    back: "Back",
+    close: "Close",
+    save: "Save Game",
+    load: "Load Game",
+    cancel: "Cancel",
+    confirmDelete: "Delete this item?",
+    confirmReset: "Reset all data to defaults?",
+    applied: "Changes applied. New game started.",
+    importOk: "Imported. Click Apply to use.",
+    importBad: "Invalid JSON.",
+    newIdPrompt: "New id (letters, digits, underscore):",
+    idTaken: "That id already exists.",
+    controlsMove: "move",
+    controlsAttack: "attack",
+    controlsEat: "eat/drink",
+    controlsPickup: "pick up",
+    controlsDrop: "drop",
+    controlsTalk: "talk",
+    controlsInv: "inventory",
+    controlsMenu: "menu",
+    controlsQuit: "title"
+  },
+
+  settings: {
+    width: 30,
+    height: 12,
+    wallCount: 5,
+    floorTile: "floor",
+    wallTile: "wall",
+    npcPerFaction: 3,
+    factionHp: 1,
+    playerStartHp: 10,
+    coopReviveHp: 5,
+    inventorySize: 5,
+    playerDamage: 1,
+    enemyDamage: 1,
+    enemiesPassWalls: true,
+    playerPassWalls: false,
+    friendlyFire: true,
+    friendlyFireDamage: 1,
+    joinPenalty: 10,
+    defaultGiftDelta: 5,
+    drunkInvertMovement: true,
+    drunkEnemiesIgnore: true,
+    distortDialog: 0.15,
+    distortChoice: 0.10,
+    distortResult: 0.15,
+    saveSlots: 14,
+    menuKey: "Escape",
+    quitKey: "x",
+    useSprites: false,
+    cellPx: 24,
+    touchControls: "auto"
+  },
+
+  sprites: {
+    floor: { n: 8, palette: { "1": "#34343a" }, rows: [
+      "........", "........", "..1.....", "........", "........", ".....1..", "........", "........"] },
+    wall: { n: 8, palette: { "1": "#6b6b75", "2": "#4a4a52" }, rows: [
+      "11112111", "11112111", "11112111", "22222222", "11121111", "11121111", "11121111", "22222222"] },
+    enemy: { n: 8, palette: { "1": "#e06c6c", "2": "#111111" }, rows: [
+      "..1111..", ".111111.", "11211211", "11111111", ".111111.", ".1.11.1.", "1......1", "........"] },
+    food: { n: 8, palette: { "1": "#7fd1ae", "2": "#2f7a5a" }, rows: [
+      "........", "...11...", "..1221..", ".122221.", ".122221.", "..1221..", "...11...", "........"] },
+    beer: { n: 8, palette: { "1": "#e0b56c", "2": "#ffffff", "3": "#8a6a2a" }, rows: [
+      "..2.2...", ".22222..", ".11111..", ".111113.", ".11111..", ".11111..", ".11111..", "........"] },
+    dog: { n: 8, palette: { "1": "#8a5a2b", "2": "#f0d0a0", "3": "#000000" }, rows: [
+      "........", ".1.11.1.", ".111111.", ".132231.", ".111111.", "..1111..", "..1..1..", "..1..1.."] },
+    p1: { n: 8, palette: { "1": "#5fa8e0", "2": "#f0d0a0", "3": "#3a2a1a" }, rows: [
+      "..3333..", "..2222..", "..2..2..", "..1111..", ".211112.", "..1111..", "..1..1..", "..1..1.."] },
+    p2: { n: 8, palette: { "1": "#c58cf0", "2": "#f0d0a0", "3": "#3a2a1a" }, rows: [
+      "..3333..", "..2222..", "..2..2..", "..1111..", ".211112.", "..1111..", "..1..1..", "..1..1.."] },
+    dogsNpc: { n: 8, palette: { "1": "#e0b56c", "2": "#f0d0a0", "3": "#000000" }, rows: [
+      "........", ".1.11.1.", ".111111.", ".132231.", ".111111.", "..1111..", "..1..1..", "..1..1.."] },
+    pycoes: { n: 8, palette: { "1": "#c58cf0", "2": "#ffffff" }, rows: [
+      "..1111..", ".111111.", ".122221.", ".111111.", ".111111.", "..1..1..", ".1....1.", "........"] },
+    army: { n: 8, palette: { "1": "#7fa7e0", "2": "#cfd8e8" }, rows: [
+      "..1111..", ".111111.", ".122221.", ".111111.", "..1111..", "..1111..", "..1..1..", "..2..2.."] },
+    spies: { n: 8, palette: { "1": "#7fd1ae", "2": "#ffffff" }, rows: [
+      "..1111..", ".111111.", ".1.22.1.", "..1111..", ".111111.", ".111111.", "..1..1..", "........"] }
+  },
+
+  tiles: {
+    floor: { name: "Floor", glyph: ".", solid: false, color: "#555555", sprite: "floor" },
+    wall:  { name: "Wall",  glyph: "#", solid: true,  color: "#999999", sprite: "wall" }
+  },
+
+  items: {
+    food: { name: "Food", glyph: "{]", consume: "eat",   effects: [{ type: "heal", amount: 2 }], sprite: "food" },
+    beer: { name: "Beer", glyph: "B",  consume: "drink", effects: [{ type: "drunk", amount: 10 }, { type: "adoreFactions", amount: 100 }], sprite: "beer" }
+  },
+
+  entities: {
+    enemy: {
+      name: "Enemy", glyph: "E", color: "#e06c6c", kind: "enemy", item: "", hp: 1, sprite: "enemy",
+      attackable: true, chases: true, killsEnemies: false, follows: false,
+      spawn: { min: 3, max: 6, mode: "any" }
+    },
+    food: {
+      name: "Food on ground", glyph: "{]", color: "#7fd1ae", kind: "pickup", item: "food", hp: 1, sprite: "food",
+      attackable: false, chases: false, killsEnemies: false, follows: false,
+      spawn: { min: 2, max: 4, mode: "any" }
+    },
+    beer: {
+      name: "Beer on ground", glyph: "B", color: "#e0b56c", kind: "pickup", item: "beer", hp: 1, sprite: "beer",
+      attackable: false, chases: false, killsEnemies: false, follows: false,
+      spawn: { min: 1, max: 2, mode: "any" }
+    },
+    dog: {
+      name: "Dog", glyph: "&", color: "#e0b56c", kind: "companion", item: "", hp: 3, sprite: "dog",
+      attackable: false, chases: false, killsEnemies: true, follows: true,
+      spawn: { min: 1, max: 1, mode: "solo" }
+    }
+  },
+
+  players: {
+    p1: {
+      name: "P1", glyph: "@1", sprite: "p1",
+      keys: { up: "w", down: "s", left: "a", right: "d", attack: " ", eat: "e", pickup: "g",
+              drop: "r", give: "t", talk: "f", inventory: "I" }
+    },
+    p2: {
+      name: "P2", glyph: "@2", sprite: "p2",
+      keys: { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", attack: "p", eat: "i",
+              pickup: "g", drop: "r", give: "", talk: "l", inventory: "y" }
+    }
+  },
+
+  factions: {
+    dogs: {
+      name: "The Dogs", glyph: "&", color: "#e0b56c", sprite: "dogsNpc", anger: 20, joinable: true, attackShift: -25,
+      gifts: [{ item: "food", delta: 10 }],
+      task: { description: "Give us one piece of food.", trigger: { type: "give", item: "food", entity: "", turns: 0 } }
+    },
+    pycoes: {
+      name: "The Pycoes", glyph: "P", color: "#c58cf0", sprite: "pycoes", anger: 20, joinable: false, attackShift: -25,
+      gifts: [],
+      task: { description: "Hit any enemy once.", trigger: { type: "hit", item: "", entity: "enemy", turns: 0 } }
+    },
+    army: {
+      name: "The Army", glyph: "A", color: "#7fa7e0", sprite: "army", anger: 20, joinable: false, attackShift: -25,
+      gifts: [],
+      task: { description: "Stand still for 3 turns.", trigger: { type: "stillTurns", item: "", entity: "", turns: 3 } }
+    },
+    spies: {
+      name: "The Spies", glyph: "S", color: "#7fd1ae", sprite: "spies", anger: 20, joinable: false, attackShift: -25,
+      gifts: [],
+      task: { description: "Observe an enemy for 2 turns without attacking.", trigger: { type: "observe", item: "", entity: "enemy", turns: 2 } }
+    }
+  },
+
+  dialogs: {
+    dogs: [
+      { text: "The scent on you is unfamiliar.", choices: [
+        { label: "I mean no harm.",       delta: 10,  result: "Then walk with care. The pack watches." },
+        { label: "Just passing through.", delta: 0,   result: "Then pass quietly. The wild listens." },
+        { label: "Back off, mutt.",       delta: -25, result: "Your bark is weak. Your fear is loud." } ] },
+      { text: "These lands belong to the pack.", choices: [
+        { label: "I respect your territory.",      delta: 5,   result: "Respect is rare. You may continue." },
+        { label: "I didn't know.",                 delta: 0,   result: "Now you do. Step lightly." },
+        { label: "Territory means nothing to me.", delta: -20, result: "Then you mean nothing to us." } ] }
+    ],
+    pycoes: [
+      { text: "Heheheb& you look funny.", choices: [
+        { label: "You're funny too.", delta: 10,  result: "I know! Isn't it great?" },
+        { label: "Uhb& thanks?",      delta: 0,   result: "No problem. Or is it?" },
+        { label: "Shut up.",          delta: -20, result: "Rude. Very rude." } ] },
+      { text: "Want to see something weird?", choices: [
+        { label: "Sure.",           delta: 5,   result: "Too late. You already did!" },
+        { label: "Maybe later.",    delta: 0,   result: "Time is meaningless anyway." },
+        { label: "Leave me alone.", delta: -25, result: "Then we're alone now. Together." } ] }
+    ],
+    army: [
+      { text: "Identify yourself, civilian.", choices: [
+        { label: "Friendly traveler.",     delta: 5,   result: "Acknowledged. Maintain course." },
+        { label: "Just exploring.",        delta: 0,   result: "Stay within designated zones." },
+        { label: "I don't answer to you.", delta: -20, result: "Then you are a threat." } ] },
+      { text: "State your intentions.", choices: [
+        { label: "Cooperation.", delta: 10,  result: "Good. Cooperation maintains order." },
+        { label: "Neutral.",     delta: 0,   result: "Neutrality is acceptable." },
+        { label: "Hostile.",     delta: -30, result: "Hostility confirmed. Engaging." } ] }
+    ],
+    spies: [
+      { text: "You move loudly. That makes you easy to track.", choices: [
+        { label: "I'll be quieter.",    delta: 10,  result: "Good. Silence keeps you alive." },
+        { label: "I didn't realize.",   delta: 0,   result: "Awareness is the first step." },
+        { label: "Mind your business.", delta: -20, result: "I always do. You should too." } ] },
+      { text: "Information is more valuable than strength.", choices: [
+        { label: "I agree.",                      delta: 5,   result: "Then you already understand our work." },
+        { label: "Sometimes.",                    delta: 0,   result: "Balance is important." },
+        { label: "Strength is all that matters.", delta: -25, result: "Only fools believe that." } ] }
+    ]
+  },
+
+  walls: {
+    shapes: [
+      { name: "scatter", cells: "" },
+      { name: "room", cells: "0,0 1,0 2,0 0,1 2,1 0,2 1,2 2,2" },
+      { name: "corridor-h", cells: "0,0 1,0 2,0 3,0 4,0 5,0" },
+      { name: "corridor-v", cells: "0,0 0,1 0,2 0,3 0,4 0,5" },
+      { name: "ruin", cells: "0,0 1,0 1,1 0,-1 -1,0" }
+    ]
+  }
+};
+
+Object.assign(DEFAULT_DATA.settings, {
+  view3d: false, cam3dMode: "orbit", cam3dYaw: 0, cam3dPitch: 0.9, cam3dDist: 14, cam3dFov: 60, wallHeight: 1, eyeHeight: 0.7,
+  relativeMove3d: true, key3D: "v", camLeftKey: "[", camRightKey: "]", levelMode: "random",
+  startDisposition: 50, joinDisposition: 100, dispMin: 0, dispMax: 100, downedGlyph: "^", unknownGlyph: "?",
+  deathCellMs: 2, deathHoldMs: 2000, toastMs: 2200, touchRepeatDelayMs: 350, touchRepeatMs: 160, logLines: 8, zoomMin: 0.25, zoomMax: 4,
+  titleKeyLoad: "1", titleKeySolo: "2", titleKeyCoop: "3", titleKeyQuit: "4"
+});
+DEFAULT_DATA.theme = {
+  dark: { bg: "#0b0b0c", panel: "#141416", panel2: "#1c1c20", text: "#d8d8d8", muted: "#7a7a84", accent: "#7fd1ae", danger: "#e06c6c", border: "#2a2a30" },
+  light: { bg: "#f4f4f1", panel: "#ffffff", panel2: "#ececE7", text: "#222222", muted: "#666666", accent: "#1f7a57", danger: "#b03a3a", border: "#cfcfc8" },
+  mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+  sans: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  css: ""
+};
+DEFAULT_DATA.scripts = { onNewGame: "", onLevel: "", onTurn: "", onKill: "", onPlayerDown: "", onAction: "" };
+DEFAULT_DATA.ui = {};
+DEFAULT_DATA.licenseText = LICENSE_TEXT;
+DEFAULT_DATA.levelTemplate = null;
+DEFAULT_DATA.customEffects = { hurt: { name: "Hurt", code: "// w = world, a = player, b = amount\na.hp -= b;" } };
+DEFAULT_DATA.customActions = {};
+DEFAULT_DATA.uniscripts = { example: { enabled: false, code: `# Uniscript (.ush): YAML-style data + Ruby-style code
+tile lava:
+  name: Lava
+  glyph: "~"
+  color: #ff4400
+  damage: 2
+
+item elixir:
+  name: Elixir
+  glyph: "!"
+  consume: drink
+  effects:
+    - type: shock
+      amount: 1
+
+settings:
+  npcPerFaction: 4
+
+def greet(name)
+  log "Hello, #{name}!"
+end
+
+on newgame
+  greet("traveler")
+end
+
+on turn
+  if w.turn % 10 == 0
+    log "Turn #{w.turn}: the world hums."
+  end
+end
+
+effect shock
+  a.hp -= b
+end
+
+action h
+  log "You wave."
+end
+` } };
+DEFAULT_DATA.scripts.onBoot = ""; DEFAULT_DATA.scripts.onWin = "";
+Object.assign(DEFAULT_DATA.settings, { winMode: "none", winTurns: 100, undoKey: "z" });
+Object.assign(DEFAULT_DATA.strings, { winText: "YOU WIN", nothingToUndo: "Nothing to undo." });
+
+/* =====================================================================
+   DATA STORE — live config, persisted to localStorage
+   ===================================================================== */
+const Data = (() => {
+  const KEY = "pseudoverse.data.v3";
+  let d;
+  try {
+    const base = Util.clone(DEFAULT_DATA);
+    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    d = saved
+      ? { ...base, ...saved, strings: { ...base.strings, ...(saved.strings || {}) }, settings: { ...base.settings, ...(saved.settings || {}) } }
+      : base;
+  } catch { d = Util.clone(DEFAULT_DATA); }
+  return {
+    get: () => d,
+    set(next) { d = next; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} },
+    reset() { this.set(Util.clone(DEFAULT_DATA)); }
+  };
+})();
+
+const T = (key, vars) => Util.fill(Data.get().strings[key] ?? key, vars);
+
+/* =====================================================================
+   WORLD — grid, entities, players, factions
+   ===================================================================== */
+const World = { w: null };
+
+function inBounds(w, x, y) { return x >= 0 && y >= 0 && x < w.W && y < w.H; }
+function isSolid(w, x, y) {
+  if (!inBounds(w, x, y)) return false;
+  return !!Data.get().tiles[w.grid[y][x]]?.solid;
+}
+function adj(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1; }
+function occupied(w) {
+  return [
+    ...w.players.filter((p) => !p.downed && p.x >= 0).map((p) => ({ x: p.x, y: p.y })),
+    ...w.entities.filter((e) => e.alive).map((e) => ({ x: e.x, y: e.y }))
+  ];
+}
+function freeFloor(w, avoid) {
+  const ok = (x, y) => inBounds(w, x, y) && !isSolid(w, x, y) && !avoid.some((a) => a.x === x && a.y === y);
+  for (let i = 0; i < 4000; i++) {
+    const x = Util.rnd(w.W), y = Util.rnd(w.H);
+    if (ok(x, y)) return { x, y };
+  }
+  for (let y = 0; y < w.H; y++) for (let x = 0; x < w.W; x++) if (ok(x, y)) return { x, y };
+  return { x: 0, y: 0 };
+}
+
+function addEntity(w, props) {
+  const pos = freeFloor(w, occupied(w));
+  const e = { uid: Util.uid(), def: null, faction: null, alive: true, hp: 1, x: pos.x, y: pos.y, ...props };
+  w.entities.push(e);
+  return e;
+}
+
+function placeWalls(w) {
+  const S = Data.get().settings;
+  const blocked = occupied(w);
+  let placed = 0;
+  const put = (x, y) => {
+    if (placed >= S.wallCount || !inBounds(w, x, y)) return;
+    if (w.grid[y][x] !== S.floorTile) return;
+    if (blocked.some((b) => b.x === x && b.y === y)) return;
+    w.grid[y][x] = S.wallTile;
+    placed++;
+  };
+  const shapes = Data.get().walls.shapes;
+  const shape = shapes.length ? Util.pick(shapes) : null;
+  const cells = shape ? Util.parseCells(shape.cells) : [];
+  if (cells.length) {
+    const ox = Util.rnd(w.W), oy = Util.rnd(w.H);
+    cells.forEach(([dx, dy]) => put(ox + dx, oy + dy));
+  }
+  let guard = 0;
+  while (placed < S.wallCount && guard++ < 3000) put(Util.rnd(w.W), Util.rnd(w.H));
+}
+
+function populate(w) {
+  const D = Data.get(), S = D.settings;
+  for (const [id, def] of Object.entries(D.entities)) {
+    const sp = def.spawn || { min: 0, max: 0, mode: "any" };
+    if (sp.mode === "solo" && !w.solo) continue;
+    if (sp.mode === "coop" && w.solo) continue;
+    const n = Util.range(sp.min || 0, sp.max || 0);
+    for (let i = 0; i < n; i++) addEntity(w, { def: id, hp: def.hp || 1 });
+  }
+  for (const fid of Object.keys(D.factions)) {
+    for (let i = 0; i < S.npcPerFaction; i++) addEntity(w, { faction: fid, hp: S.factionHp });
+  }
+}
+
+function generateLevel(w) {
+  const D = Data.get(), S = D.settings, t = S.levelMode === "template" ? D.levelTemplate : null;
+  w.W = t ? t.W : S.width; w.H = t ? t.H : S.height;
+  w.grid = t ? Util.clone(t.grid) : Array.from({ length: w.H }, () => Array(w.W).fill(S.floorTile));
+  w.entities = t ? Util.clone(t.entities).map((e) => ({ ...e, uid: Util.uid() })) : [];
+  w.players.forEach((p) => { p.x = -999; p.y = -999; });
+  for (const p of w.players) {
+    if (p.downed && w.solo) { p.x = -1; p.y = -1; continue; }
+    const pos = t?.players?.[p.id] || freeFloor(w, occupied(w));
+    p.x = pos.x; p.y = pos.y;
+  }
+  if (!t) { populate(w); placeWalls(w); }
+  Hook.run("onLevel", w);
+}
+
+function newWorld(solo) {
+  const D = Data.get(), S = D.settings;
+  const w = {
+    solo, turn: 0, W: S.width, H: S.height, grid: [], entities: [],
+    players: [], playerFaction: null, disposition: {}, tasks: {}, log: []
+  };
+  for (const fid of Object.keys(D.factions)) {
+    w.disposition[fid] = S.startDisposition;
+    w.tasks[fid] = { completed: false, counter: 0 };
+  }
+  for (const id of ["p1", "p2"]) {
+    w.players.push({ id, x: 0, y: 0, hp: S.playerStartHp, downed: false, drunk: 0,
+                     inventory: Array(S.inventorySize).fill(null) });
+  }
+  if (solo) { w.players[1].downed = true; w.players[1].hp = 0; }
+  generateLevel(w);
+  return w;
+}
+
+function logMsg(msg) {
+  const w = World.w;
+  if (!w) return;
+  w.log.unshift(msg);
+  w.log = w.log.slice(0, 40);
+}
+
+const Names = {
+  entity(e) {
+    const D = Data.get();
+    if (e.faction) return D.factions[e.faction]?.name ?? e.faction;
+    return D.entities[e.def]?.name ?? "creature";
+  },
+  glyph(e) {
+    const D = Data.get();
+    if (e.faction) return D.factions[e.faction]?.glyph ?? D.settings.unknownGlyph;
+    return D.entities[e.def]?.glyph ?? D.settings.unknownGlyph;
+  },
+  item(id) { return Data.get().items[id]?.name ?? id; }
+};
+
+/* =====================================================================
+   FACTIONS & TASKS
+   ===================================================================== */
+const Fac = {
+  hostile(w, fid) {
+    if (w.playerFaction === fid) return false;
+    const f = Data.get().factions[fid];
+    return !!f && w.disposition[fid] < f.anger;
+  },
+  shift(w, fid, delta) {
+    if (!Data.get().factions[fid]) return;
+    const s = Data.get().settings; w.disposition[fid] = Util.clamp(w.disposition[fid] + delta, s.dispMin, s.dispMax);
+  },
+  joinable(w, fid) {
+    const f = Data.get().factions[fid];
+    return !!f && f.joinable && w.solo && w.playerFaction === null && !!w.tasks[fid]?.completed;
+  },
+  attackable(w, e) {
+    if (e.faction) return w.playerFaction !== e.faction;
+    return !!Data.get().entities[e.def]?.attackable;
+  }
+};
+
+function updateTasks(w, moved, attacked) {
+  const D = Data.get();
+  for (const [fid, f] of Object.entries(D.factions)) {
+    const t = w.tasks[fid], tr = f.task?.trigger;
+    if (!t || t.completed || !tr) continue;
+    if (tr.type === "stillTurns") {
+      t.counter = moved ? 0 : (t.counter || 0) + 1;
+      if (t.counter >= tr.turns) t.completed = true;
+    } else if (tr.type === "observe") {
+      const visible = w.entities.some((e) => e.alive && e.def === tr.entity);
+      if (visible && !attacked) {
+        t.counter = (t.counter || 0) + 1;
+        if (t.counter >= tr.turns) t.completed = true;
+      } else t.counter = 0;
+    }
+  }
+}
+
+function taskOnHit(w, defId) {
+  const D = Data.get();
+  for (const [fid, f] of Object.entries(D.factions)) {
+    const t = w.tasks[fid], tr = f.task?.trigger;
+    if (t && !t.completed && tr?.type === "hit" && tr.entity === defId) t.completed = true;
+  }
+}
+
+function taskOnGive(w, fid, item) {
+  const tr = Data.get().factions[fid]?.task?.trigger;
+  const t = w.tasks[fid];
+  if (t && !t.completed && tr?.type === "give" && tr.item === item) t.completed = true;
+}
+
+/* =====================================================================
+   ACTIONS — each returns { turn, moved, attacked }
+   ===================================================================== */
+const NO_TURN = { turn: false };
+
+function applyItem(w, p, itemId) {
+  const D = Data.get();
+  for (const eff of D.items[itemId]?.effects || []) {
+    if (eff.type === "heal") p.hp += eff.amount;
+    else if (eff.type === "drunk") p.drunk = eff.amount;
+    else if (eff.type === "adoreFactions") {
+      for (const fid of Object.keys(w.disposition)) w.disposition[fid] = eff.amount;
+    } else {
+      const c = D.customEffects?.[eff.type];
+      if (c) Hook.exec(c.code, "effect " + eff.type, w, p, eff.amount);
+      else Engine.effects[eff.type]?.(w, p, eff.amount);
+    }
+  }
+}
+
+function move(p, dx, dy) {
+  const w = World.w, S = Data.get().settings;
+  if (p.drunk > 0 && S.drunkInvertMovement) { dx = -dx; dy = -dy; }
+  if (S.view3d && S.relativeMove3d) {
+    const a = Math.round(R3.yaw / (Math.PI / 2)) * Math.PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
+    [dx, dy] = [dx * c + dy * s, -dx * s + dy * c];
+  }
+  const nx = p.x + dx, ny = p.y + dy;
+  if (!S.playerPassWalls && isSolid(w, nx, ny)) return { turn: true, moved: false };
+  p.x = nx; p.y = ny;
+  return { turn: true, moved: true };
+}
+
+function attack(p) {
+  const w = World.w, S = Data.get().settings, D = Data.get();
+  const tgt = w.entities.find((e) => e.alive && adj(e, p) && Fac.attackable(w, e));
+  if (tgt) {
+    tgt.hp -= S.playerDamage;
+    if (tgt.faction) Fac.shift(w, tgt.faction, D.factions[tgt.faction].attackShift);
+    taskOnHit(w, tgt.def);
+    if (tgt.hp <= 0) {
+      tgt.alive = false;
+      logMsg(T("struck", { name: Names.entity(tgt) }));
+      Hook.run("onKill", w, tgt);
+    }
+  }
+  if (S.friendlyFire) {
+    w.players.forEach((o) => {
+      if (o !== p && !o.downed && adj(o, p)) o.hp -= S.friendlyFireDamage;
+    });
+  }
+  return { turn: true, attacked: true };
+}
+
+function eat(p) {
+  const w = World.w, D = Data.get();
+  const onGround = w.entities.find((e) => {
+    if (!e.alive || !e.def || !adj(e, p)) return false;
+    const d = D.entities[e.def];
+    return d?.kind === "pickup" && D.items[d.item]?.consume === "eat";
+  });
+  if (onGround) {
+    const itemId = D.entities[onGround.def].item;
+    onGround.alive = false;
+    applyItem(w, p, itemId);
+    logMsg(T("ateGround", { item: Names.item(itemId) }));
+    return { turn: true };
+  }
+  let i = p.inventory.findIndex((id) => id && D.items[id]?.consume === "eat");
+  if (i < 0) i = p.inventory.findIndex((id) => id && D.items[id]?.consume === "drink");
+  if (i < 0) return { turn: true };
+  const itemId = p.inventory[i];
+  p.inventory[i] = null;
+  applyItem(w, p, itemId);
+  logMsg(T(D.items[itemId].consume === "drink" ? "drank" : "ate", { item: Names.item(itemId) }));
+  return { turn: true };
+}
+
+function pickup(p) {
+  const w = World.w, D = Data.get();
+  if (p.inventory.every(Boolean)) return { turn: true };
+  const e = w.entities.find((x) => x.alive && x.def && adj(x, p) && D.entities[x.def]?.kind === "pickup");
+  if (!e) return { turn: true };
+  const itemId = D.entities[e.def].item;
+  p.inventory[p.inventory.indexOf(null)] = itemId;
+  e.alive = false;
+  logMsg(T("pickedUp", { item: Names.item(itemId) }));
+  return { turn: true };
+}
+
+function drop(p) {
+  const w = World.w, D = Data.get();
+  const itemId = p.inventory.find(Boolean);
+  if (!itemId) return { turn: true };
+  if (isSolid(w, p.x, p.y)) return { turn: true };
+  if (w.entities.some((e) => e.alive && e.x === p.x && e.y === p.y)) return { turn: true };
+  const defId = Object.keys(D.entities).find((k) => D.entities[k].kind === "pickup" && D.entities[k].item === itemId);
+  if (!defId) return { turn: true };
+  w.entities.push({ uid: Util.uid(), def: defId, faction: null, alive: true, hp: 1, x: p.x, y: p.y });
+  p.inventory[p.inventory.indexOf(itemId)] = null;
+  logMsg(T("dropped", { item: Names.item(itemId) }));
+  return { turn: true };
+}
+
+function give(p) {
+  const w = World.w, D = Data.get(), S = D.settings;
+  if (!w.solo) { logMsg(T("soloOnly", { action: L("Giving to factions") })); return { turn: true }; }
+  const itemId = p.inventory.find(Boolean);
+  if (!itemId) return { turn: true };
+  const npc = w.entities.find((e) => e.alive && e.faction && adj(e, p));
+  if (!npc) return { turn: true };
+  p.inventory[p.inventory.indexOf(itemId)] = null;
+  const gift = (D.factions[npc.faction].gifts || []).find((g) => g.item === itemId);
+  Fac.shift(w, npc.faction, gift ? gift.delta : S.defaultGiftDelta);
+  taskOnGive(w, npc.faction, itemId);
+  logMsg(T("gaveItem", { item: Names.item(itemId), faction: D.factions[npc.faction].name }));
+  return { turn: true };
+}
+
+function talk(p) {
+  const w = World.w;
+  if (!w.solo) { logMsg(T("soloOnly", { action: L("Talking to factions") })); return { turn: true }; }
+  const npc = w.entities.find((e) => e.alive && e.faction && adj(e, p));
+  if (npc) Dialogs.open(npc.faction, p);
+  return { turn: true };
+}
+
+function revive(p) {
+  const w = World.w, S = Data.get().settings;
+  if (w.solo) return { turn: true };
+  const other = w.players.find((o) => o !== p && o.downed);
+  if (!other) return { turn: true };
+  other.downed = false;
+  other.hp = S.coopReviveHp;
+  logMsg(T("reviveMsg", { who: Data.get().players[other.id].name }));
+  return { turn: true };
+}
+
+const Actions = {
+  up: (p) => move(p, 0, -1),
+  down: (p) => move(p, 0, 1),
+  left: (p) => move(p, -1, 0),
+  right: (p) => move(p, 1, 0),
+  attack, eat, pickup, drop, give, talk,
+  inventory: (p) => { UI.inventory(p); return NO_TURN; }
+};
+
+function doAction(name, p) {
+  if (p.downed && name !== "inventory") return NO_TURN;
+  const fn = Actions[name];
+  const r = fn ? fn(p) : NO_TURN;
+  Hook.run("onAction", World.w, name, p);
+  return r;
+}
+
+/* =====================================================================
+   AI
+   ===================================================================== */
+const AI = {
+  chasing(w, e) {
+    if (!e.alive) return false;
+    if (e.faction) return Fac.hostile(w, e.faction);
+    return !!Data.get().entities[e.def]?.chases;
+  },
+  enemies(w) {
+    const S = Data.get().settings;
+    const active = w.players.filter((p) => !p.downed);
+    if (!active.length) return;
+    if (S.drunkEnemiesIgnore && active.some((p) => p.drunk > 0)) return;
+    const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    for (const e of w.entities) {
+      if (!this.chasing(w, e)) continue;
+      const tgt = active.reduce((best, p) => (dist(p, e) < dist(best, e) ? p : best));
+      const nx = e.x + Math.sign(tgt.x - e.x), ny = e.y + Math.sign(tgt.y - e.y);
+      if (!S.enemiesPassWalls && isSolid(w, nx, ny)) continue;
+      e.x = nx; e.y = ny;
+      active.forEach((p) => { if (p.x === nx && p.y === ny) p.hp -= S.enemyDamage; });
+    }
+  },
+  companions(w) {
+    const D = Data.get();
+    const leader = w.players.find((p) => !p.downed);
+    if (!leader) return;
+    for (const c of w.entities) {
+      if (!c.alive || !c.def) continue;
+      const def = D.entities[c.def];
+      if (!def || def.kind !== "companion") continue;
+      if (def.killsEnemies) {
+        const foe = w.entities.find((e) => e.alive && e !== c && e.def && D.entities[e.def]?.kind === "enemy" && adj(e, c));
+        if (foe) { foe.alive = false; continue; }
+      }
+      if (!def.follows) continue;
+      const nx = c.x + Math.sign(leader.x - c.x), ny = c.y + Math.sign(leader.y - c.y);
+      if (!inBounds(w, nx, ny) || isSolid(w, nx, ny)) continue;
+      if (nx === leader.x && ny === leader.y) continue;
+      if (w.entities.some((e) => e.alive && e !== c && e.x === nx && e.y === ny)) continue;
+      c.x = nx; c.y = ny;
+    }
+  }
+};
+
+/* =====================================================================
+   TURN LOOP
+   ===================================================================== */
+function endTurn({ moved = false, attacked = false } = {}) {
+  const w = World.w, D = Data.get();
+  w.turn++;
+  updateTasks(w, moved, attacked);
+  Hook.run("onTurn", w);
+  if (moved) AI.enemies(w);
+  if (w.solo) AI.companions(w);
+  w.players.forEach((p) => { if (p.drunk > 0) p.drunk--; });
+  w.players.forEach((p) => {
+    if (p.downed || !inBounds(w, p.x, p.y)) return;
+    const tid = w.grid[p.y][p.x], t = D.tiles[tid];
+    if (t?.damage) p.hp -= t.damage;
+    if (t?.onEnter) Hook.exec(t.onEnter, "tile " + tid, w, p, tid);
+  });
+  w.players.forEach((p) => {
+    if (!p.downed && p.hp <= 0) {
+      p.downed = true;
+      logMsg(T("playerDown", { who: D.players[p.id].name }));
+      Hook.run("onPlayerDown", w, p);
+    }
+  });
+  const active = w.players.filter((p) => !p.downed);
+  if (active.length === 0) { Renderer.draw(); Renderer.death(); return; }
+  Engine.checkWin(w);
+  if (active.some((p) => !inBounds(w, p.x, p.y))) {
+    logMsg(T("newArea"));
+    generateLevel(w);
+  }
+  Renderer.draw();
+}
+
+function onKey(key) {
+  const w = World.w, D = Data.get(), S = D.settings;
+  if (!w) return;
+  if (key === S.undoKey) return Undo.pop();
+  if (key === S.key3D) return set3D(!S.view3d);
+  if (S.view3d && (key === S.camLeftKey || key === S.camRightKey)) { R3.yaw += (key === S.camLeftKey ? -1 : 1) * Math.PI / 2; return Renderer.draw(); }
+  if (key === S.menuKey) return UI.saveLoad();
+  if (key === S.quitKey) return Title.show();
+  const snap = JSON.stringify(w);
+  for (const [id, ca] of Object.entries(D.customActions || {})) {
+    if (ca.key && ca.key === key) { Undo.push(snap); if (Hook.exec(ca.code, "action " + id, w, w.players[0], key) !== false) endTurn({}); return; }
+  }
+  if (Engine.actions[key]) { Undo.push(snap); if (Engine.actions[key](w) !== false) endTurn({}); return; }
+  let turn = false, moved = false, attacked = false;
+  for (const p of w.players) {
+    if (p.id === "p2" && w.solo) continue;
+    const keys = D.players[p.id].keys;
+    for (const [action, k] of Object.entries(keys)) {
+      if (!k || k !== key) continue;
+      const r = doAction(action, p);
+      if (r.turn) turn = true;
+      if (r.moved) moved = true;
+      if (r.attacked) attacked = true;
+    }
+  }
+  if (turn) { Undo.push(snap); endTurn({ moved, attacked }); }
+}
+
+/* =====================================================================
+   DIALOG
+   ===================================================================== */
+function distort(text, rate, drunk) {
+  if (!drunk || !rate) return text;
+  return [...String(text)].map((c) => (Math.random() < rate && /[A-Za-z]/.test(c) ? "abcdefghijklmnopqrstuvwxyz"[Util.rnd(26)] : c)).join("");
+}
+
+const Dialogs = {
+  open(fid, p) {
+    const D = Data.get(), S = D.settings, w = World.w;
+    const pool = D.dialogs[fid];
+    if (!pool || !pool.length) return;
+    const f = D.factions[fid];
+    const conv = Util.pick(pool);
+    const drunk = p.drunk > 0;
+    const task = w.tasks[fid];
+    const stateTxt = Fac.hostile(w, fid) ? T("hostile") : T("neutral");
+    const status = w.playerFaction === fid ? T("member") : T("outsider");
+    const taskLine = task && !task.completed && w.playerFaction === null
+      ? `<div class="small">${Util.esc(T("taskLine", { task: f.task.description }))}</div>` : "";
+    const choices = conv.choices.map((c, i) =>
+      `<button data-i="${i}">${Util.esc(distort(c.label, S.distortChoice, drunk))}</button>`).join("");
+    const join = Fac.joinable(w, fid)
+      ? `<button class="primary" data-join="1">${Util.esc(T("joinLabel", { faction: f.name }))}</button>` : "";
+    const html = `
+      <h3>[${Util.esc(f.name)}]</h3>
+      <div class="small">${Util.esc(T("dispLine", { disp: w.disposition[fid], state: stateTxt, status }))}</div>
+      ${taskLine}
+      <div class="dialog-text">${Util.esc(distort(conv.text, S.distortDialog, drunk))}</div>
+      <div class="choices">${choices}${join}</div>
+      <div class="row"><button data-close="1">${Util.esc(T("leave"))}</button></div>`;
+    UI.show(html, (d) => {
+      if (d.close) return UI.close();
+      if (d.join) return this.join(fid);
+      if (d.i !== undefined) {
+        const ch = conv.choices[+d.i];
+        Fac.shift(w, fid, ch.delta);
+        this.result(distort(ch.result, S.distortResult, drunk));
+      }
+    });
+  },
+  result(text) {
+    UI.show(`<div class="dialog-text">${Util.esc(text)}</div><div class="row"><button class="primary" data-close="1">${Util.esc(T("cont"))}</button></div>`,
+      (d) => { if (d.close) UI.close(); });
+  },
+  join(fid) {
+    const w = World.w, D = Data.get();
+    w.playerFaction = fid;
+    w.disposition[fid] = D.settings.joinDisposition;
+    Object.keys(D.factions).filter((g) => g !== fid).forEach((g) => Fac.shift(w, g, -D.settings.joinPenalty));
+    const msg = T("joined", { faction: D.factions[fid].name });
+    logMsg(msg);
+    this.result(msg);
+  }
+};
+
+/* =====================================================================
+   SPRITE DRAWING — shared by game, thumbnails, inventory and editor
+   ===================================================================== */
+const Sprites = {
+  get(id) { return id ? Data.get().sprites?.[id] : null; },
+  // draws sprite into ctx at (x,y) occupying size×size pixels
+  draw(ctx, sp, x, y, size) {
+    const n = sp.n, cell = size / n;
+    for (let r = 0; r < n; r++) {
+      const row = sp.rows[r] || "";
+      for (let c = 0; c < n; c++) {
+        const ch = row[c];
+        if (!ch || ch === ".") continue;
+        const col = sp.palette[ch];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.floor(x + c * cell), Math.floor(y + r * cell), Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+  },
+  drawThumb(canvas, sp) {
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (sp) this.draw(ctx, sp, 0, 0, canvas.width);
+  }
+};
+
+/* =====================================================================
+   RENDERER
+   ===================================================================== */
+const Renderer = {
+  cells() {
+    const w = World.w, D = Data.get();
+    const cells = w.grid.map((row, y) => row.map((t) => ({
+      g: D.tiles[t]?.glyph ?? D.settings.unknownGlyph, s: D.tiles[t]?.sprite || null, c: D.tiles[t]?.color || null
+    })));
+    w.entities.forEach((e) => {
+      if (!e.alive || !inBounds(w, e.x, e.y)) return;
+      const d = e.faction ? D.factions[e.faction] : D.entities[e.def];
+      cells[e.y][e.x] = { g: Names.glyph(e), s: d?.sprite || null, c: d?.color || null };
+    });
+    w.players.forEach((p) => {
+      if (p.id === "p2" && w.solo) return;
+      if (!inBounds(w, p.x, p.y)) return;
+      const pd = D.players[p.id];
+      cells[p.y][p.x] = p.downed ? { g: D.settings.downedGlyph, s: null, c: null } : { g: pd.glyph, s: pd.sprite || null, c: null };
+    });
+    return cells;
+  },
+  paint(cells) {
+    const w = World.w, S = Data.get().settings, D = Data.get();
+    $("viewer").classList.toggle("v3", !!(S.view3d && w));
+    if (S.view3d && w) { $("screen").hidden = true; $("cv").hidden = true; $("cv3").hidden = false; R3.draw(); return; }
+    $("cv3").hidden = true;
+    if (!S.useSprites) {
+      $("cv").hidden = true;
+      $("screen").hidden = false;
+      $("screen").textContent = cells.map((r) => r.map((c) => c.g || " ").join(" ")).join("\n");
+      Viewer.apply();
+      return;
+    }
+    $("screen").hidden = true;
+    const cv = $("cv");
+    cv.hidden = false;
+    const px = S.cellPx;
+    cv.width = w.W * px; cv.height = w.H * px;
+    const ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    cells.forEach((row, y) => row.forEach((c, x) => {
+      const X = x * px, Y = y * px;
+      const sp = Sprites.get(c.s);
+      if (sp) Sprites.draw(ctx, sp, X, Y, px);
+      else if (c.g && c.g !== " ") {
+        ctx.fillStyle = c.c || "#dddddd";
+        ctx.font = `${Math.floor(px * 0.75)}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(c.g, X + px / 2, Y + px / 2);
+      }
+    }));
+    Viewer.apply();
+  },
+  draw() {
+    const w = World.w;
+    if (!w) return;
+    const D = Data.get();
+    this.paint(this.cells());
+    Viewer.center();
+    const lines = [];
+    w.players.forEach((p) => {
+      if (p.id === "p2" && w.solo) return;
+      lines.push(T("hudHp", { who: D.players[p.id].name, hp: p.hp }));
+    });
+    if (w.players.some((p) => p.drunk > 0)) lines.push(T("drunkStatus"));
+    lines.push("", T("factionsHeader"));
+    for (const [fid, f] of Object.entries(D.factions)) {
+      const state = Fac.hostile(w, fid) ? T("hostile") : T("neutral");
+      lines.push(T("factionLine", { glyph: f.glyph, name: f.name, disp: w.disposition[fid], state, you: w.playerFaction === fid ? T("youTag") : "" }));
+    }
+    $("hud").textContent = lines.join("\n");
+    updateTouch();
+    this.drawLog();
+  },
+  drawLog() {
+    const w = World.w;
+    $("log").innerHTML = w ? w.log.slice(0, Data.get().settings.logLines).map((m) => `<div>${Util.esc(m)}</div>`).join("") : "";
+  },
+  async death() {
+    const cells = this.cells();
+    for (let y = Data.get().settings.view3d ? -1 : cells.length - 1; y >= 0; y--) {
+      for (let x = cells[y].length - 1; x >= 0; x--) {
+        cells[y][x] = { g: " ", s: null, c: null };
+        this.paint(cells);
+        await Util.sleep(Data.get().settings.deathCellMs);
+      }
+    }
+    $("cv").hidden = true;
+    $("screen").hidden = false;
+    $("cv3").hidden = true;
+    $("screen").textContent = T("deathText");
+    setTimeout(() => Title.show(), Data.get().settings.deathHoldMs);
+  }
+};
+
+/* =====================================================================
+   TITLE, SAVES, UI MODALS
+   ===================================================================== */
+const Title = {
+  show() {
+    World.w = null;
+    $("cv3").hidden = true;
+    $("cv").hidden = true;
+    $("screen").hidden = false;
+    $("screen").textContent = `${T("title")}\n\n${T("titleMenu")}`;
+    $("hud").textContent = T("titleHint");
+    updateTouch();
+    $("log").innerHTML = "";
+  }
+};
+
+const Saves = {
+  key: (i) => `pseudoverse.save.v3.${i}`,
+  write(i) {
+    try {
+      localStorage.setItem(this.key(i), JSON.stringify(World.w));
+      logMsg(T("saved", { slot: i }));
+      Toast.show(T("saved", { slot: i }));
+    } catch { Toast.show(T("saveFailed")); }
+  },
+  read(i) {
+    try { return JSON.parse(localStorage.getItem(this.key(i)) || "null"); } catch { return null; }
+  },
+  load(i) {
+    const d = this.read(i);
+    if (!d) return false;
+    World.w = d;
+    Renderer.draw();
+    Toast.show(T("loaded", { slot: i }));
+    return true;
+  },
+  list() {
+    const n = Data.get().settings.saveSlots;
+    return Array.from({ length: n }, (_, i) => {
+      const d = this.read(i + 1);
+      return { slot: i + 1, used: !!d, coop: d ? !d.solo : false };
+    });
+  }
+};
+
+const UI = {
+  show(html, onAct) {
+    $("md").innerHTML = html;
+    $("ov").classList.add("open");
+    $("md").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b || b.disabled) return;
+      if (onAct) onAct({ ...b.dataset });
+    };
+  },
+  close() {
+    $("ov").classList.remove("open");
+    Renderer.draw();
+  },
+  isOpen() { return $("ov").classList.contains("open"); },
+  saveLoad() {
+    this.show(`<h3>${Util.esc(T("menuTitle"))}</h3>
+      <div class="row">
+        <button data-act="save" ${World.w ? "" : "disabled"}>${Util.esc(T("save"))}</button>
+        <button data-act="load">${Util.esc(T("load"))}</button>
+        <button data-act="close">${Util.esc(T("cancel"))}</button>
+      </div>`, (d) => {
+      if (d.act === "save") return this.slotPicker("save");
+      if (d.act === "load") return this.slotPicker("load");
+      this.close();
+    });
+  },
+  slotPicker(mode) {
+    const list = Saves.list();
+    const title = mode === "save" ? T("saveTitle") : T("loadTitle");
+    this.show(`<h3>${Util.esc(title)}</h3>
+      <div class="slots">${list.map((s) => `
+        <button data-slot="${s.slot}" ${mode === "load" && !s.used ? "disabled" : ""}>
+          ${Util.esc(T("slotLabel", { n: s.slot }))} ${s.used ? Util.esc(s.coop ? T("coopTag") : T("soloTag")) : `<span class="small">${Util.esc(T("empty"))}</span>`}
+        </button>`).join("")}</div>
+      <div class="row"><button data-back="1">${Util.esc(T("back"))}</button></div>`, (d) => {
+      if (d.back) return this.saveLoad();
+      if (d.slot) {
+        const n = +d.slot;
+        if (mode === "save") Saves.write(n);
+        else Saves.load(n);
+        this.close();
+      }
+    });
+  },
+  inventory(p) {
+    const D = Data.get();
+    const items = p.inventory.map((id) => (id
+      ? `<li><canvas width="24" height="24" data-item="${Util.esc(id)}" style="vertical-align:middle;margin-right:6px;image-rendering:pixelated"></canvas>${Util.esc(Names.item(id))}</li>`
+      : `<li>${Util.esc(T("empty"))}</li>`));
+    this.show(`<h3>${Util.esc(T("inventoryTitle", { who: D.players[p.id].name }))}</h3>
+      <ol>${items.join("")}</ol>
+      <div class="row"><button data-close="1">${Util.esc(T("close"))}</button></div>`,
+      (d) => { if (d.close) this.close(); });
+    document.querySelectorAll("#md canvas[data-item]").forEach((cv) => {
+      const itemId = cv.dataset.item;
+      const sp = Sprites.get(D.items[itemId]?.sprite);
+      if (sp) Sprites.drawThumb(cv, sp);
+      else { const ctx = cv.getContext("2d"); ctx.font = "14px monospace"; ctx.fillStyle = "#ddd"; ctx.fillText(D.items[itemId]?.glyph ?? "?", 2, 16); }
+    });
+  }
+};
+
+const Toast = {
+  show(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(this._h);
+    this._h = setTimeout(() => t.classList.remove("show"), Data.get().settings.toastMs);
+  }
+};
+
+/* =====================================================================
+   EDITOR — every section of DEFAULT_DATA is editable here
+   ===================================================================== */
+const FACT = {
+  tile: () => ({ name: "New tile", glyph: "?", solid: false, color: "#888888", sprite: "" }),
+  item: () => ({ name: "New item", glyph: "?", consume: "none", effects: [], sprite: "" }),
+  entity: () => ({ name: "New entity", glyph: "?", color: "#888888", kind: "decor", item: "", hp: 1, sprite: "",
+                   attackable: false, chases: false, killsEnemies: false, follows: false, spawn: { min: 0, max: 0, mode: "any" } }),
+  faction: () => ({ name: "New faction", glyph: "?", color: "#888888", sprite: "", anger: 20, joinable: false, attackShift: -25, gifts: [],
+                    task: { description: "", trigger: { type: "none", item: "", entity: "", turns: 0 } } }),
+  conv: () => ({ text: "...", choices: [FACT.choice(), FACT.choice()] }),
+  choice: () => ({ label: "...", delta: 0, result: "" }),
+  effect: () => ({ type: "heal", amount: 1 }),
+  gift: () => ({ item: "", delta: 0 }),
+  shape: () => ({ name: "shape", cells: "" }),
+  sprite: () => ({ n: 8, palette: { "1": "#888888" }, rows: Array(8).fill("........") })
+};
+
+const ACTIONS = ["up", "down", "left", "right", "attack", "eat", "pickup", "drop", "give", "talk", "inventory"];
+const ACTION_LABEL = { up: "Move up", down: "Move down", left: "Move left", right: "Move right", attack: "Attack", eat: "Eat / drink",
+  pickup: "Pick up", drop: "Drop", give: "Give to faction", talk: "Talk to faction", inventory: "Inventory" };
+
+function fld(label, inner) { return `<div class="field"><label>${Util.esc(label)}</label>${inner}</div>`; }
+function gv(path) { return Util.getPath(Ed.draft, path); }
+function txt(path, label) { return fld(label, `<input data-path="${path}" value="${Util.esc(gv(path) ?? "")}">`); }
+function num(path, label, step = 1) { return fld(label, `<input type="number" step="${step}" data-type="num" data-path="${path}" value="${gv(path) ?? 0}">`); }
+function area(path, label) { return fld(label, `<textarea data-path="${path}">${Util.esc(gv(path) ?? "")}</textarea>`); }
+function color(path, label) {
+  const raw = gv(path);
+  const v = /^#[0-9a-f]{6}$/i.test(raw) ? raw : "#888888";
+  return fld(label, `<input type="color" data-path="${path}" value="${v}">`);
+}
+function bool(path, label) {
+  return `<label class="check"><input type="checkbox" data-type="bool" data-path="${path}" ${gv(path) ? "checked" : ""}> ${Util.esc(label)}</label>`;
+}
+function sel(path, label, opts) {
+  const cur = gv(path);
+  return fld(label, `<select data-path="${path}">${opts.map(([v, l]) =>
+    `<option value="${Util.esc(v)}" ${String(cur ?? "") === String(v) ? "selected" : ""}>${Util.esc(l)}</option>`).join("")}</select>`);
+}
+function idOpts(key, blank = true) {
+  const src = Ed.draft[key] || {};
+  const opts = Object.entries(src).map(([id, v]) => [id, `${v.name || id} (${id})`]);
+  return blank ? [["", "(none)"], ...opts] : opts;
+}
+function spriteSel(path) { return sel(path, "Sprite (shown when sprites are on)", idOpts("sprites")); }
+
+function arrSec(path, rowFn, factory, addLabel) {
+  const arr = gv(path) || [];
+  return `<div>${arr.map((_, i) => `
+    <div class="card sub">
+      ${rowFn(`${path}.${i}`)}
+      <div class="row"><button class="danger" data-arr-del="${path}" data-idx="${i}">Remove</button></div>
+    </div>`).join("")}
+    <button data-arr-add="${path}" data-factory="${factory}">+ ${Util.esc(addLabel)}</button></div>`;
+}
+
+function mapSec(key, title, rowFn, factory) {
+  const entries = Object.entries(Ed.draft[key] || {});
+  return `<h2>${Util.esc(title)}</h2>` + entries.map(([id, v]) => `
+    <div class="card">
+      <div class="head">
+        <label class="small" style="flex:0 0 40px">Id</label>
+        <input data-rename="${key}" data-old="${Util.esc(id)}" value="${Util.esc(id)}">
+        <button class="danger" data-map-del="${key}" data-id="${Util.esc(id)}">Delete</button>
+      </div>
+      ${rowFn(`${key}.${id}`, v)}
+    </div>`).join("") +
+    `<button data-map-add="${key}" data-factory="${factory}">+ Add ${Util.esc(title.replace(/s$/, ""))}</button>`;
+}
+
+const Ed = {
+  draft: null,
+  section: "strings",
+  spriteId: null,
+  tool: "paint",
+  paintChar: "1",
+  spDown: false,
+  SECTIONS: [
+    ["strings", "Text & strings"],
+    ["settings", "Rules & numbers"],
+    ["keys", "Controls"],
+    ["sprites", "Sprites"],
+    ["tiles", "Tiles"],
+    ["items", "Items"],
+    ["entities", "Entities"],
+    ["factions", "Factions & tasks"],
+    ["dialogs", "Dialog"],
+    ["walls", "Wall shapes"],
+    ["theme", "Theme & CSS"],
+    ["uniscript", "Uniscript (.ush)"],
+    ["customEffects", "Custom effects"],
+    ["customActions", "Custom actions"],
+    ["scripts", "Scripts"],
+    ["live", "Live world"],
+    ["interface", "Interface text"]
+  ],
+
+  open() {
+    this.draft = Util.clone(Data.get());
+    $("editor").classList.add("open");
+    const tmp = document.createElement("div");
+    this.SECTIONS.forEach(([k]) => { if (k === "interface") return; try { tmp.innerHTML = this["sec_" + k](); localizeDom(tmp); } catch {} });
+    this.render();
+  },
+  close() { $("editor").classList.remove("open"); Renderer.draw(); },
+
+  render() {
+    $("edNav").innerHTML = this.SECTIONS.map(([k, l]) =>
+      `<button data-nav="${k}" class="${k === this.section ? "active" : ""}">${Util.esc(l)}</button>`).join("");
+    $("edMain").innerHTML = this["sec_" + this.section]();
+    localizeDom($("edNav")); localizeDom($("edMain"));
+    this.refreshProblems();
+    if (this.section === "live") this.drawLive();
+    if (this.section === "sprites") { this.bindSpriteCanvas(); this.drawThumbs(); }
+  },
+
+  refreshProblems() {
+    const probs = this.problems();
+    $("edSide").innerHTML = `<h2>Status</h2>` +
+      (probs.length
+        ? probs.map((p) => `<div class="problem">${Util.esc(p)}</div>`).join("")
+        : `<div class="problem ok">No problems found.</div>`) +
+      `<h2>How it works</h2>
+       <div class="small">Edits go into a draft as you type. Press Apply &amp; Restart to play with them.
+       Renaming an id updates every reference to it. Deleting an id leaves references in place, and Status flags them.
+       A sprite is used only when “Use sprites” is on. Otherwise the text glyph is shown.</div>`;
+    localizeDom($("edSide"));
+  },
+
+  problems() {
+    const d = this.draft, S = d.settings, P = [];
+    if (!d.tiles[S.floorTile]) P.push(`Floor tile "${S.floorTile}" does not exist.`);
+    else if (d.tiles[S.floorTile].solid) P.push("The floor tile is solid, so nothing can spawn.");
+    if (!d.tiles[S.wallTile]) P.push(`Wall tile "${S.wallTile}" does not exist.`);
+    for (const [id, e] of Object.entries(d.entities)) {
+      if (e.kind === "pickup" && !d.items[e.item]) P.push(`Entity "${id}" is a pickup with no valid item.`);
+    }
+    for (const id of Object.keys(d.items)) {
+      if (!Object.values(d.entities).some((e) => e.kind === "pickup" && e.item === id))
+        P.push(`Item "${id}" has no pickup entity, so players can't drop it.`);
+    }
+    for (const [fid, f] of Object.entries(d.factions)) {
+      for (const g of f.gifts || []) if (!d.items[g.item]) P.push(`Faction "${fid}" has a gift for missing item "${g.item}".`);
+      const tr = f.task?.trigger || {};
+      if (tr.type === "give" && !d.items[tr.item]) P.push(`Task of "${fid}" needs a valid item.`);
+      if ((tr.type === "hit" || tr.type === "observe") && !d.entities[tr.entity]) P.push(`Task of "${fid}" refers to missing entity "${tr.entity}".`);
+      if (!d.dialogs[fid]?.length) P.push(`Faction "${fid}" has no conversations.`);
+    }
+    const groups = [["tile", d.tiles], ["item", d.items], ["entity", d.entities], ["faction", d.factions], ["player", d.players]];
+    for (const [kind, map] of groups) {
+      for (const [id, v] of Object.entries(map)) {
+        if (v.sprite && !d.sprites?.[v.sprite]) P.push(`${kind} "${id}" uses missing sprite "${v.sprite}".`);
+      }
+    }
+    for (const [pid, p] of Object.entries(d.players)) {
+      const used = Object.values(p.keys).filter(Boolean);
+      if (new Set(used).size !== used.length) P.push(`${pid} has the same key bound to two actions.`);
+    }
+    return P;
+  },
+
+  /* ----- sections ----- */
+  sec_strings() {
+    return `<h2>Text &amp; strings</h2>
+      <p class="hint">Placeholders like {who} or {item} are filled in by the game. Keep them as written.</p>` +
+      Object.keys(Ed.draft.strings).map((k) => area(`strings.${k}`, k)).join("") + area("licenseText", "License text (shown on first launch)");
+  },
+
+  sec_settings() {
+    return `
+      <h2>Display</h2>
+      ${bool("settings.useSprites", "Use sprites instead of text glyphs")}
+      ${num("settings.cellPx", "Sprite cell size (pixels)")}
+      ${sel("settings.touchControls", "On-screen touch controls", [["auto", "Auto (touch screens only)"], ["on", "Always on"], ["off", "Off"]])}
+      <h2>Map</h2><div class="grid3">
+        ${num("settings.width", "Width")}${num("settings.height", "Height")}${num("settings.wallCount", "Wall count")}
+      </div>
+      <div class="grid2">
+        ${sel("settings.floorTile", "Floor tile", idOpts("tiles", false))}
+        ${sel("settings.wallTile", "Wall tile", idOpts("tiles", false))}
+      </div>
+      <h2>Factions</h2><div class="grid3">
+        ${num("settings.npcPerFaction", "NPCs per faction")}${num("settings.factionHp", "Faction NPC HP")}${num("settings.joinPenalty", "Join penalty to others")}
+      </div>
+      ${num("settings.defaultGiftDelta", "Default gift disposition change")}
+      <h2>Players</h2><div class="grid3">
+        ${num("settings.playerStartHp", "Start HP")}${num("settings.coopReviveHp", "Revive HP")}${num("settings.inventorySize", "Inventory size")}
+        ${num("settings.playerDamage", "Your attack damage")}${num("settings.enemyDamage", "Enemy damage")}
+      </div>
+      ${bool("settings.playerPassWalls", "Players can walk through walls")}
+      ${bool("settings.enemiesPassWalls", "Enemies can walk through walls")}
+      <h2>Friendly fire</h2>
+      ${bool("settings.friendlyFire", "Attacks can hit your partner")}
+      ${num("settings.friendlyFireDamage", "Friendly fire damage")}
+      <h2>Drunk</h2>
+      ${bool("settings.drunkInvertMovement", "Movement is inverted while drunk")}
+      ${bool("settings.drunkEnemiesIgnore", "Enemies ignore you while drunk")}
+      <h2>Distortion</h2><div class="grid3">
+        ${num("settings.distortDialog", "Dialog text", 0.01)}${num("settings.distortChoice", "Choice labels", 0.01)}${num("settings.distortResult", "Results", 0.01)}
+      </div>
+      <h2>Saves &amp; global keys</h2><div class="grid3">
+        ${num("settings.saveSlots", "Save slots")}${txt("settings.menuKey", "Menu key")}${txt("settings.quitKey", "Back-to-title key")}
+      </div>` + this.settingsExtra();
+  },
+
+  sec_keys() {
+    const player = (pid) => `
+      <h2>${Util.esc(Ed.draft.players[pid].name)}</h2>
+      <div class="grid2">
+        ${txt(`players.${pid}.name`, "Name")}${txt(`players.${pid}.glyph`, "Glyph on map")}
+      </div>
+      ${spriteSel(`players.${pid}.sprite`)}
+      <div class="grid3">
+        ${ACTIONS.map((a) => txt(`players.${pid}.keys.${a}`, ACTION_LABEL[a])).join("")}
+      </div>`;
+    return `<h2>Controls</h2><p class="hint">Use KeyboardEvent.key names: a letter, a symbol, or names like ArrowUp. Leave blank to disable.</p>` +
+      Object.keys(Ed.draft.players).map(player).join("");
+  },
+
+  sec_sprites() {
+    const sprites = Ed.draft.sprites || {};
+    const ids = Object.keys(sprites);
+    if (!ids.includes(Ed.spriteId)) Ed.spriteId = ids[0] || null;
+    const id = Ed.spriteId;
+    const sp = id ? sprites[id] : null;
+    const list = ids.map((sid) => `
+      <button data-sprite-pick="${Util.esc(sid)}" class="${sid === id ? "active" : ""}">
+        <canvas data-thumb="${Util.esc(sid)}" width="32" height="32"></canvas>${Util.esc(sid)}
+      </button>`).join("");
+
+    let body = `<p class="hint">No sprites yet. Click + New sprite.</p>`;
+    if (sp) {
+      const sizes = [4, 8, 12, 16, 24, 32].map((n) => [String(n), `${n} × ${n}`]);
+      const palette = Object.entries(sp.palette).map(([ch, col]) => `
+        <div class="palette-row">
+          <button data-pal-pick="${Util.esc(ch)}" class="${ch === Ed.paintChar ? "active" : ""}">${Util.esc(ch)}</button>
+          <input type="color" data-pal-color="${Util.esc(ch)}" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : "#888888"}">
+          <button class="danger" data-pal-del="${Util.esc(ch)}">×</button>
+        </div>`).join("");
+      body = `
+        <div class="grid2">
+          <div class="field"><label>Sprite id</label>
+            <input data-rename="sprites" data-old="${Util.esc(id)}" value="${Util.esc(id)}"></div>
+          <div class="field"><label>Size</label>
+            <select data-sprite-size>${sizes.map(([v, l]) => `<option value="${v}" ${sp.n === +v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        </div>
+        <div class="row"><button class="danger" data-sprite-del="${Util.esc(id)}">Delete sprite</button></div>
+        <div class="sprite-wrap">
+          <div>
+            <canvas id="spCanvas"></canvas>
+            <div class="row">
+              <button data-tool="paint" class="${Ed.tool === "paint" ? "active" : ""}">Paint</button>
+              <button data-tool="fill" class="${Ed.tool === "fill" ? "active" : ""}">Fill</button>
+              <button data-tool="erase" class="${Ed.tool === "erase" ? "active" : ""}">Erase</button>
+            </div>
+          </div>
+          <div style="min-width:200px;flex:1">
+            <div class="small" style="margin-bottom:6px">Palette: click a symbol to paint with it. Each symbol maps to a colour. "." is always transparent.</div>
+            ${palette}
+            <div class="row"><button data-pal-add>+ Add colour</button></div>
+          </div>
+        </div>`;
+    }
+    return `<h2>Sprites</h2>
+      <p class="hint">Sprites replace text glyphs when “Use sprites instead of text glyphs” is on in Rules &amp; numbers. Each sprite is a grid of symbols, and each symbol is a colour from its palette.</p>
+      <div style="display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:start">
+        <div class="sprite-list">${list}<button data-sprite-new style="width:100%">+ New sprite</button></div>
+        <div>${body}</div>
+      </div>`;
+  },
+
+  sec_tiles() {
+    return mapSec("tiles", "Tiles", (p) => `
+      <div class="grid3">
+        ${txt(`${p}.name`, "Name")}${txt(`${p}.glyph`, "Glyph")}${color(`${p}.color`, "Color")}
+      </div>
+      ${spriteSel(`${p}.sprite`)}
+      ${bool(`${p}.solid`, "Solid (blocks movement and spawns)")}
+      ${num(`${p}.damage`, "Damage per turn while standing here")}
+      ${area(`${p}.onEnter`, "Script when a player stands here (w, a = player, b = tile id)")}`, "tile");
+  },
+
+  sec_items() {
+    return mapSec("items", "Items", (p) => `
+      <div class="grid3">
+        ${txt(`${p}.name`, "Name")}${txt(`${p}.glyph`, "Glyph")}
+        ${sel(`${p}.consume`, "Consume", [["none", "Cannot be used"], ["eat", "Eat (also from ground)"], ["drink", "Drink (inventory only)"]])}
+      </div>
+      ${spriteSel(`${p}.sprite`)}
+      <label class="small">Effects</label>
+      ${arrSec(`${p}.effects`, (ep) => `
+        <div class="grid2">
+          ${sel(`${ep}.type`, "Effect", [["heal", "Heal HP"], ["drunk", "Get drunk (turns)"], ["adoreFactions", "Factions adore you (set disposition)"], ...Object.entries(Ed.draft.customEffects || {}).map(([k, v]) => [k, "Custom: " + (v.name || k)]), ...Object.keys(Engine.effects).map((k) => [k, "Script: " + k])])}
+          ${num(`${ep}.amount`, "Amount")}
+        </div>`, "effect", "Add effect")}`, "item");
+  },
+
+  sec_entities() {
+    return mapSec("entities", "Entities", (p) => `
+      <div class="grid3">
+        ${txt(`${p}.name`, "Name")}${txt(`${p}.glyph`, "Glyph")}${color(`${p}.color`, "Color")}
+      </div>
+      ${spriteSel(`${p}.sprite`)}
+      <div class="grid3">
+        ${sel(`${p}.kind`, "Kind", [["enemy", "Enemy"], ["pickup", "Pickup"], ["companion", "Companion"], ["decor", "Decor"]])}
+        ${sel(`${p}.item`, "Item (pickups)", idOpts("items"))}
+        ${num(`${p}.hp`, "HP")}
+      </div>
+      <div class="grid2">
+        ${bool(`${p}.attackable`, "Can be attacked")}${bool(`${p}.chases`, "Chases players")}
+        ${bool(`${p}.killsEnemies`, "Kills enemies next to it")}${bool(`${p}.follows`, "Follows the leader")}
+      </div>
+      <div class="grid3">
+        ${num(`${p}.spawn.min`, "Spawn min")}${num(`${p}.spawn.max`, "Spawn max")}
+        ${sel(`${p}.spawn.mode`, "Spawn mode", [["any", "Any mode"], ["solo", "Solo only"], ["coop", "Co-op only"]])}
+      </div>`, "entity");
+  },
+
+  sec_factions() {
+    return mapSec("factions", "Factions", (p) => `
+      <div class="grid3">
+        ${txt(`${p}.name`, "Name")}${txt(`${p}.glyph`, "Glyph")}${color(`${p}.color`, "Color")}
+      </div>
+      ${spriteSel(`${p}.sprite`)}
+      <div class="grid3">
+        ${num(`${p}.anger`, "Anger threshold (0–100)")}${num(`${p}.attackShift`, "Disposition change when hit")}
+        ${bool(`${p}.joinable`, "Players can join")}
+      </div>
+      <label class="small">Gifts (disposition change when given an item)</label>
+      ${arrSec(`${p}.gifts`, (gp) => `
+        <div class="grid2">
+          ${sel(`${gp}.item`, "Item", idOpts("items", false))}
+          ${num(`${gp}.delta`, "Change")}
+        </div>`, "gift", "Add gift")}
+      <h2 style="font-size:13px">Task</h2>
+      ${txt(`${p}.task.description`, "Description")}
+      <div class="grid2">
+        ${sel(`${p}.task.trigger.type`, "Trigger", [["none", "None"], ["give", "Given an item"], ["hit", "Hit an entity"], ["stillTurns", "Stand still for N turns"], ["observe", "Observe an entity for N turns"]])}
+        ${num(`${p}.task.trigger.turns`, "Turns (stand still / observe)")}
+      </div>
+      <div class="grid2">
+        ${sel(`${p}.task.trigger.item`, "Item (give)", idOpts("items"))}
+        ${sel(`${p}.task.trigger.entity`, "Entity (hit / observe)", idOpts("entities"))}
+      </div>`, "faction");
+  },
+
+  sec_dialogs() {
+    const fids = Object.keys(Ed.draft.factions);
+    if (!fids.length) return `<h2>Dialog</h2><p class="hint">Add a faction first.</p>`;
+    return `<h2>Dialog</h2><p class="hint">Each faction has conversations. Each choice changes disposition by its value, and shows its result.</p>` +
+      fids.map((fid) => `
+        <h2 style="font-size:13px">${Util.esc(Ed.draft.factions[fid].name)} (${Util.esc(fid)})</h2>
+        ${arrSec(`dialogs.${fid}`, (cp) => `
+          ${area(`${cp}.text`, "Conversation text")}
+          <label class="small">Choices</label>
+          ${arrSec(`${cp}.choices`, (chp) => `
+            <div class="grid3">
+              ${txt(`${chp}.label`, "Label")}${num(`${chp}.delta`, "Disposition change")}${txt(`${chp}.result`, "Result text")}
+            </div>`, "choice", "Add choice")}`, "conv", "Add conversation")}`).join("");
+  },
+
+  sec_walls() {
+    return `<h2>Wall shapes</h2>
+      <p class="hint">Each shape is x,y offsets separated by spaces, relative to a random origin. Leave cells empty for random scatter.</p>` +
+      arrSec("walls.shapes", (p) => `
+        ${txt(`${p}.name`, "Name")}
+        ${area(`${p}.cells`, "Cells (e.g. 0,0 1,0 2,0)")}`, "shape", "Add shape");
+  },
+
+  settingsExtra() {
+    const S = this.draft.settings;
+    return `<h2>3D mode</h2>
+      ${bool("settings.view3d", "Start in 3D mode")}
+      ${sel("settings.cam3dMode", "Camera", [["orbit", "Orbit the player"], ["first", "First person"]])}
+      <div class="grid3">
+        ${num("settings.cam3dYaw", "Start angle (radians)", 0.1)}${num("settings.cam3dPitch", "Tilt (radians)", 0.05)}${num("settings.cam3dDist", "Orbit distance")}
+        ${num("settings.cam3dFov", "Field of view (degrees)")}${num("settings.wallHeight", "Wall height", 0.1)}${num("settings.eyeHeight", "Eye height (first person)", 0.1)}
+      </div>
+      ${bool("settings.relativeMove3d", "Movement follows the camera in 3D")}
+      <h2>Win condition</h2>
+      ${sel("settings.winMode", "Win when", [["none", "Never"], ["killAll", "All enemies defeated"], ["allTasks", "Every faction task done"], ["turns", "Survive N turns"]])}
+      ${num("settings.winTurns", "Turns to survive")}
+      <h2>Levels</h2>
+      ${sel("settings.levelMode", "Level generation", [["random", "Random each time"], ["template", "Use the saved template (see Live world)"]])}
+      <h2>All other settings</h2>` +
+      Object.keys(S).filter((k) => !SHOWN.includes(k)).map((k) => {
+        const p = `settings.${k}`;
+        return typeof S[k] === "boolean" ? bool(p, k) : typeof S[k] === "number" ? num(p, k, Number.isInteger(S[k]) ? 1 : 0.01) : txt(p, k);
+      }).join("");
+  },
+
+  sec_uniscript() {
+    return `<h2>Uniscript (.ush)</h2><p class="hint">YAML-style data blocks (tile, item, entity, faction, sprite, dialog, player, settings, strings, theme, walls, ui) mixed with Ruby-style code: def, on EVENT, effect NAME, action KEY, if / elsif / else / unless / while / for x in list / N.times / do |x| ... end. Write mesh: other.ush at the top level to include another file once, like require (meshed files can stay disabled and share defs and variables). Data merges into the game on Apply. Colors may be written bare after a colon.</p>` +
+      mapSec("uniscripts", "Uniscript files", (p) => `${bool(`${p}.enabled`, "Enabled")}${area(`${p}.code`, "Code")}<div class="row"><button data-ush-export="${p.split(".")[1]}">Export .ush</button></div>`, "ush") +
+      `<div class="row"><button data-ush-import>Import .ush file</button><button data-ush-check>Check syntax</button></div><div class="small" id="ushOut"></div>`;
+  },
+  sec_customEffects() {
+    return `<p class="hint">Define your own item effect, then pick it in an item's Effects list. Code gets w (world), a (the player), b (the amount) and api.</p>` +
+      mapSec("customEffects", "Custom effects", (p) => `${txt(`${p}.name`, "Name")}${area(`${p}.code`, "Code")}`, "cfx");
+  },
+  sec_customActions() {
+    return `<p class="hint">Bind a key to your own code. It uses a turn unless the code returns false. Code gets w, a (P1) and b (the key).</p>` +
+      mapSec("customActions", "Custom actions", (p) => `<div class="grid2">${txt(`${p}.name`, "Name")}${txt(`${p}.key`, "Key")}</div>${area(`${p}.code`, "Code")}`, "cact");
+  },
+  sec_theme() {
+    const K = [["bg", "Background"], ["panel", "Panel"], ["panel2", "Panel 2"], ["text", "Text"], ["muted", "Muted text"], ["accent", "Accent"], ["danger", "Danger"], ["border", "Border"]];
+    const pal = (m) => `<div class="grid3">${K.map(([k, l]) => color(`theme.${m}.${k}`, l)).join("")}</div>`;
+    return `<h2>Dark palette</h2>${pal("dark")}<h2>Light palette</h2>${pal("light")}
+      <h2>Fonts</h2>${txt("theme.mono", "Monospace font stack")}${txt("theme.sans", "Interface font stack")}
+      <h2>Custom CSS</h2><p class="hint">Applied last, so it can restyle anything on the page.</p>${area("theme.css", "CSS")}`;
+  },
+
+  sec_scripts() {
+    return `<h2>Scripts</h2><p class="hint">JavaScript that runs on game events. Variables: w (the world), a and b (event details), api (log, T, Util, Fac, Data, World, Engine, addEntity, freeFloor, isSolid, inBounds, Toast, Renderer, applyItem, newWorld, startGame). Engine.on(event, fn) subscribes to boot, newgame, level, turn, kill, playerdown, action and win. Engine.effects[type] and Engine.actions[key] register more behavior. Everything is also on window.Engine. Errors show as a toast.</p>` +
+      HOOKS.map(([k, l]) => area(`scripts.${k}`, l)).join("");
+  },
+
+  sec_interface() {
+    const ui = this.draft.ui || (this.draft.ui = {});
+    return `<h2>Interface text</h2><p class="hint">Every label, button and heading outside the game text. Type a replacement, or leave blank to keep the original.</p>
+      <div data-nol10n>${[...UIT.reg].sort().map((k) => `<div class="field"><label>${Util.esc(k)}</label><input data-uikey="${Util.esc(k)}" value="${Util.esc(ui[k] ?? "")}" placeholder="${Util.esc(k)}"></div>`).join("")}</div>`;
+  },
+
+  sec_live() {
+    const w = World.w, A = Data.get();
+    if (!w) return `<h2>Live world</h2><p class="hint">Start a game, then reopen the editor to change the map and players while you play.</p>`;
+    const tools = [["erase", "Erase creature"], ["p1", "Move P1 here"], ["p2", "Move P2 here"],
+      ...Object.entries(A.tiles).map(([k, v]) => ["tile:" + k, "Paint tile: " + v.name]),
+      ...Object.entries(A.entities).map(([k, v]) => ["ent:" + k, "Place: " + v.name]),
+      ...Object.entries(A.factions).map(([k, v]) => ["fac:" + k, "Place NPC: " + v.name])];
+    const lv = (path, label) => fld(label, `<input type="number" data-live="${path}" data-type="num" value="${Util.esc(Util.getPath(w, path) ?? 0)}">`);
+    const items = [["", "(empty)"], ...Object.entries(A.items).map(([k, v]) => [k, v.name])];
+    return `<h2>Live world</h2><p class="hint">Click the map to edit the game you're playing right now. Edits are live. Apply &amp; Restart starts a fresh game, so use Close to keep this one.</p>
+      ${fld("Tool", `<select id="lvTool">${tools.map(([v, l]) => `<option value="${Util.esc(v)}">${Util.esc(l)}</option>`).join("")}</select>`)}
+      <canvas id="lvCv"></canvas>
+      <div class="row"><button data-live-template>Save this map as the level template</button></div>
+      ${lv("turn", "Turn")}
+      ${w.players.map((p, i) => `<h2>${Util.esc(A.players[p.id].name)}</h2><div class="grid3">${lv(`players.${i}.hp`, "HP")}${lv(`players.${i}.drunk`, "Drunk turns")}${lv(`players.${i}.x`, "X")}${lv(`players.${i}.y`, "Y")}</div>
+        <div class="grid3">${p.inventory.map((id, j) => fld(`Slot ${j + 1}`, `<select data-live="players.${i}.inventory.${j}" data-type="item">${items.map(([v, l]) => `<option value="${Util.esc(v)}" ${(id || "") === v ? "selected" : ""}>${Util.esc(l)}</option>`).join("")}</select>`)).join("")}</div>`).join("")}
+      <h2>Disposition</h2><div class="grid3">${Object.keys(w.disposition).map((fid) => lv(`disposition.${fid}`, A.factions[fid]?.name || fid)).join("")}</div>`;
+  },
+
+  drawLive() {
+    const cv = $("lvCv"), w = World.w;
+    if (!cv || !w) return;
+    const px = 22, A = Data.get(), cells = Renderer.cells();
+    cv.width = w.W * px; cv.height = w.H * px;
+    const x = cv.getContext("2d");
+    x.font = `${px * 0.7}px monospace`; x.textAlign = "center"; x.textBaseline = "middle";
+    cells.forEach((row, j) => row.forEach((c, i) => {
+      x.fillStyle = A.tiles[w.grid[j][i]]?.solid ? "#44444c" : "#1c1c20";
+      x.fillRect(i * px, j * px, px - 1, px - 1);
+      if (c.g && c.g !== " ") { x.fillStyle = c.c || "#999"; x.fillText(c.g, i * px + px / 2, j * px + px / 2); }
+    }));
+  },
+
+  liveClick(e) {
+    const cv = $("lvCv"), w = World.w, A = Data.get(), r = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / r.width * w.W), y = Math.floor((e.clientY - r.top) / r.height * w.H);
+    if (!inBounds(w, x, y)) return;
+    const [kind, id] = $("lvTool").value.split(":");
+    const clear = () => { w.entities = w.entities.filter((o) => !(o.alive && o.x === x && o.y === y)); };
+    if (kind === "erase") clear();
+    else if (kind === "tile") w.grid[y][x] = id;
+    else if (kind === "ent") { clear(); w.entities.push({ uid: Util.uid(), def: id, faction: null, alive: true, hp: A.entities[id].hp || 1, x, y }); }
+    else if (kind === "fac") { clear(); w.entities.push({ uid: Util.uid(), def: null, faction: id, alive: true, hp: A.settings.factionHp, x, y }); }
+    else {
+      const p = w.players.find((q) => q.id === kind);
+      if (p) { p.x = x; p.y = y; p.downed = false; if (p.hp <= 0) p.hp = A.settings.playerStartHp; }
+    }
+    Renderer.draw(); this.drawLive();
+  },
+
+  liveTemplate() {
+    const w = World.w;
+    this.draft.levelTemplate = { W: w.W, H: w.H, grid: Util.clone(w.grid), entities: Util.clone(w.entities.filter((e) => e.alive)),
+      players: Object.fromEntries(w.players.map((p) => [p.id, { x: p.x, y: p.y }])) };
+    this.draft.settings.levelMode = "template";
+    Toast.show("Saved. Press Apply & Restart to use it.");
+  },
+
+  /* ----- sprite painter ----- */
+  currentSprite() { return this.draft.sprites?.[this.spriteId] || null; },
+
+  bindSpriteCanvas() {
+    const cv = document.getElementById("spCanvas");
+    if (!cv) return;
+    this.drawSpriteCanvas();
+    cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); this.spDown = true; this.spApply(e, cv); };
+    cv.onpointermove = (e) => { if (this.spDown) this.spApply(e, cv); };
+    cv.onpointerup = () => { this.spDown = false; };
+    cv.onpointercancel = () => { this.spDown = false; };
+  },
+
+  drawSpriteCanvas() {
+    const cv = document.getElementById("spCanvas");
+    const sp = this.currentSprite();
+    if (!cv || !sp) return;
+    const cell = Math.max(4, Math.floor(288 / sp.n));
+    cv.width = sp.n * cell; cv.height = sp.n * cell;
+    cv.style.width = `${sp.n * cell}px`;
+    const ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    Sprites.draw(ctx, sp, 0, 0, cv.width);
+    ctx.strokeStyle = "rgba(128,128,128,.18)";
+    for (let i = 0; i <= sp.n; i++) {
+      ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, cv.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(cv.width, i * cell); ctx.stroke();
+    }
+  },
+
+  drawThumbs() {
+    document.querySelectorAll("canvas[data-thumb]").forEach((cv) => {
+      Sprites.drawThumb(cv, this.draft.sprites[cv.dataset.thumb]);
+    });
+  },
+
+  spApply(e, cv) {
+    const sp = this.currentSprite();
+    if (!sp) return;
+    const rect = cv.getBoundingClientRect();
+    const x = Util.clamp(Math.floor((e.clientX - rect.left) / rect.width * sp.n), 0, sp.n - 1);
+    const y = Util.clamp(Math.floor((e.clientY - rect.top) / rect.height * sp.n), 0, sp.n - 1);
+    if (this.tool === "fill") this.floodFill(sp, x, y, this.paintChar);
+    else this.setPixel(sp, x, y, this.tool === "erase" ? "." : this.paintChar);
+    this.drawSpriteCanvas();
+    this.drawThumbs();
+  },
+
+  setPixel(sp, x, y, ch) {
+    if (ch !== "." && !sp.palette[ch]) return;
+    const row = sp.rows[y] || ".".repeat(sp.n);
+    sp.rows[y] = row.slice(0, x) + ch + row.slice(x + 1);
+  },
+
+  floodFill(sp, sx, sy, ch) {
+    if (ch !== "." && !sp.palette[ch]) return;
+    const grid = sp.rows.map((r) => [...r]);
+    const target = grid[sy][sx];
+    if (target === ch) return;
+    const stack = [[sx, sy]];
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      if (x < 0 || y < 0 || x >= sp.n || y >= sp.n) continue;
+      if (grid[y][x] !== target) continue;
+      grid[y][x] = ch;
+      stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    sp.rows = grid.map((r) => r.join(""));
+  },
+
+  resizeSprite(n) {
+    const sp = this.currentSprite();
+    if (!sp) return;
+    const rows = [];
+    for (let y = 0; y < n; y++) rows.push((sp.rows[y] || "").slice(0, n).padEnd(n, "."));
+    sp.n = n;
+    sp.rows = rows;
+  },
+
+  /* ----- edits ----- */
+  rename(key, oldId, raw) {
+    const neu = Util.sanitizeId(raw);
+    const d = this.draft;
+    if (!neu || neu === oldId) { this.render(); return; }
+    if (d[key][neu] !== undefined) { Toast.show(T("idTaken")); this.render(); return; }
+    const out = {};
+    for (const [k, v] of Object.entries(d[key])) out[k === oldId ? neu : k] = v;
+    d[key] = out;
+    if (key === "factions" && d.dialogs[oldId]) { d.dialogs[neu] = d.dialogs[oldId]; delete d.dialogs[oldId]; }
+    if (key === "sprites" && this.spriteId === oldId) this.spriteId = neu;
+    this.renameRefs(key, oldId, neu);
+    this.render();
+  },
+
+  renameRefs(key, oldId, neu) {
+    const d = this.draft;
+    const swap = (obj, field) => { if (obj && obj[field] === oldId) obj[field] = neu; };
+    if (key === "tiles") { swap(d.settings, "floorTile"); swap(d.settings, "wallTile"); }
+    if (key === "items") {
+      Object.values(d.entities).forEach((e) => swap(e, "item"));
+      Object.values(d.factions).forEach((f) => {
+        (f.gifts || []).forEach((g) => swap(g, "item"));
+        swap(f.task?.trigger, "item");
+      });
+    }
+    if (key === "entities") Object.values(d.factions).forEach((f) => swap(f.task?.trigger, "entity"));
+    if (key === "customEffects") Object.values(d.items).forEach((i) => (i.effects || []).forEach((e) => swap(e, "type")));
+    if (key === "sprites") {
+      [d.tiles, d.items, d.entities, d.factions, d.players].forEach((map) =>
+        Object.values(map).forEach((v) => swap(v, "sprite")));
+    }
+  },
+
+  addId(key, factory) {
+    const raw = prompt(T("newIdPrompt"));
+    if (raw == null) return;
+    const id = Util.sanitizeId(raw);
+    if (!id) return;
+    if (this.draft[key][id] !== undefined) { Toast.show(T("idTaken")); return; }
+    this.draft[key][id] = FACT[factory]();
+    if (key === "factions") this.draft.dialogs[id] = [];
+    if (key === "sprites") this.spriteId = id;
+    this.render();
+  },
+
+  delId(key, id) {
+    if (!confirm(T("confirmDelete"))) return;
+    delete this.draft[key][id];
+    if (key === "factions") delete this.draft.dialogs[id];
+    this.render();
+  },
+
+  arrAdd(path, factory) {
+    let arr = gv(path);
+    if (!Array.isArray(arr)) { Util.setPath(this.draft, path, []); arr = gv(path); }
+    arr.push(FACT[factory]());
+    this.render();
+  },
+
+  arrDel(path, idx) {
+    if (!confirm(T("confirmDelete"))) return;
+    gv(path).splice(idx, 1);
+    this.render();
+  },
+
+  exportJSON() {
+    const blob = new Blob([JSON.stringify(this.draft, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "pseudoverse-data.json";
+    a.click();
+  },
+  importJSON() {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "application/json";
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      if (!f) return;
+      try {
+        this.draft = JSON.parse(await f.text());
+        this.render();
+        Toast.show(T("importOk"));
+      } catch { Toast.show(T("importBad")); }
+    };
+    inp.click();
+  },
+  reset() {
+    if (!confirm(T("confirmReset"))) return;
+    this.draft = Util.clone(DEFAULT_DATA);
+    this.render();
+  },
+  apply() {
+    Data.set(this.draft);
+    const solo = World.w ? World.w.solo : true;
+    this.close();
+    World.w = newWorld(solo);
+    Renderer.draw();
+    applyAll();
+    Toast.show(T("applied"));
+  }
+};
+
+function setValue(t) {
+  const type = t.dataset.type;
+  let v;
+  if (type === "bool") v = t.checked;
+  else if (type === "num") { v = Number(t.value); if (!Number.isFinite(v)) return; }
+  else v = t.value;
+  Util.setPath(Ed.draft, t.dataset.path, v);
+}
+
+/* =====================================================================
+   EXTRAS — interface text overrides, theme, script hooks, 3D view
+   ===================================================================== */
+const SHOWN = ["useSprites", "cellPx", "touchControls", "width", "height", "wallCount", "floorTile", "wallTile", "npcPerFaction", "factionHp", "joinPenalty",
+  "defaultGiftDelta", "playerStartHp", "coopReviveHp", "inventorySize", "playerDamage", "enemyDamage", "playerPassWalls", "enemiesPassWalls", "friendlyFire",
+  "friendlyFireDamage", "drunkInvertMovement", "drunkEnemiesIgnore", "distortDialog", "distortChoice", "distortResult", "saveSlots", "menuKey", "quitKey",
+  "winMode", "winTurns", "view3d", "cam3dMode", "cam3dYaw", "cam3dPitch", "cam3dDist", "cam3dFov", "wallHeight", "eyeHeight", "relativeMove3d", "levelMode"];
+const HOOKS = [["onBoot", "On load and after Apply (register Engine.on / effects / actions here)"], ["onWin", "When the win condition is met"], ["onNewGame", "When a new game starts"], ["onLevel", "When a level is generated"], ["onTurn", "After every turn"],
+  ["onKill", "When something is killed (a = the creature)"], ["onPlayerDown", "When a player goes down (a = the player)"], ["onAction", "After any action (a = action name, b = player)"]];
+
+const UIT = { reg: new Set(), orig: new WeakMap() };
+const L = (s) => { UIT.reg.add(s); return Data.get().ui?.[s] || s; };
+function localizeDom(root) {
+  const ui = Data.get().ui || {}, skip = "script,style,textarea,#screen,#hud,#log,#md,#toast,#licText,.problem,[data-nol10n]";
+  const wk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+  let n;
+  while ((n = wk.nextNode())) list.push(n);
+  for (n of list) {
+    const p = n.parentElement;
+    if (!p || p.closest(skip)) continue;
+    const raw = n.nodeValue, t = raw.trim();
+    if (!t) continue;
+    let o = UIT.orig.get(n);
+    if (o === undefined) { o = t; UIT.orig.set(n, o); }
+    if (o.length <= 140 && /[A-Za-z]/.test(o) && !/\(\w+\)$/.test(o)) UIT.reg.add(o);
+    const want = ui[o] || o;
+    if (t !== want) n.nodeValue = raw.replace(t, () => want);
+  }
+}
+
+const Engine = {
+  handlers: {}, effects: {}, actions: {},
+  on(n, f) { (this.handlers[n] ||= []).push(f); },
+  emit(n, ...a) { (this.handlers[n] || []).forEach((f) => { try { f(...a); } catch (e) { Toast.show(`${n}: ${e.message}`); } }); },
+  reset() { this.handlers = {}; this.effects = {}; this.actions = {}; },
+  checkWin(w) {
+    const D = Data.get(), S = D.settings;
+    if (w.won || S.winMode === "none") return;
+    let ok = false;
+    if (S.winMode === "killAll") ok = !w.entities.some((e) => e.alive && e.def && D.entities[e.def]?.kind === "enemy");
+    else if (S.winMode === "allTasks") ok = Object.values(w.tasks).every((t) => t.completed);
+    else if (S.winMode === "turns") ok = w.turn >= S.winTurns;
+    if (!ok) return;
+    w.won = true;
+    Hook.run("onWin", w);
+    UI.show(`<h3>${Util.esc(T("winText"))}</h3><div class="row"><button class="primary" data-close="1">${Util.esc(T("cont"))}</button></div>`, (d) => { if (d.close) UI.close(); });
+  }
+};
+window.Engine = Engine;
+const Undo = {
+  stack: [],
+  push(s) { this.stack.push(s); if (this.stack.length > 50) this.stack.shift(); },
+  pop() {
+    const s = this.stack.pop();
+    if (!s) return Toast.show(T("nothingToUndo"));
+    World.w = JSON.parse(s);
+    Renderer.draw();
+  }
+};
+const Hook = {
+  api: () => ({ log: logMsg, T, Util, Fac, Data, World, Engine, addEntity, freeFloor, isSolid, inBounds, Toast, Renderer, applyItem, newWorld, startGame }),
+  exec(code, label, w, a, b) {
+    if (!code || !code.trim()) return;
+    try { return new Function("w", "a", "b", "api", code)(w, a, b, this.api()); }
+    catch (err) { Toast.show(`${label}: ${err.message}`); }
+  },
+  run(name, w, a, b) { this.exec(Data.get().scripts?.[name], name, w, a, b); Engine.emit(name.slice(2).toLowerCase(), w, a, b); }
+};
+FACT.cfx = () => ({ name: "New effect", code: "" });
+FACT.cact = () => ({ name: "New action", key: "", code: "" });
+const Uni = {
+  KIND: { tile: "tiles", item: "items", entity: "entities", faction: "factions", sprite: "sprites", dialog: "dialogs", player: "players" },
+  SECT: ["settings", "strings", "theme", "walls", "ui"],
+  PRE: 'const {log,T,Util,Fac,Data,World,addEntity,freeFloor,isSolid,inBounds,Toast,Renderer,applyItem,newWorld,startGame}=api;const puts=log,rand=Util.rnd,pick=Util.pick,toast=(m)=>Toast.show(m),spawn=(d,x,y)=>{const e=addEntity(World.w,{def:d,hp:Data.get().entities[d]?.hp||1});if(x!=null){e.x=x;e.y=y;}return e;};\n',
+  strip(s) {
+    let q = null;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (q) { if (c === "\\") i++; else if (c === q) q = null; }
+      else if (c === '"' || c === "'") q = c;
+      else if (c === "#" && s[i + 1] !== "{" && (i === 0 || /\s/.test(s[i - 1]))) {
+        const prev = s.slice(0, i).trim().slice(-1);
+        if (i > 0 && /[:,\[-]/.test(prev) && /^#[0-9a-fA-F]{3,8}(?!\w)/.test(s.slice(i))) continue;
+        return s.slice(0, i);
+      }
+    }
+    return s;
+  },
+  scalar(s) {
+    s = s.trim();
+    if (s === "" || s === "~" || s === "null") return null;
+    if (s === "true") return true;
+    if (s === "false") return false;
+    if (/^-?\d+(\.\d+)?$/.test(s)) return +s;
+    if (s[0] === '"') { try { return JSON.parse(s); } catch { return s.slice(1, -1); } }
+    if (s[0] === "'") return s.slice(1, -1);
+    if (s[0] === "[" && s.endsWith("]")) return (s.slice(1, -1).match(/"(?:[^"\\]|\\.)*"|'[^']*'|[^,]+/g) || []).map((x) => this.scalar(x));
+    return s;
+  },
+  block(ls, p, ind) {
+    const dash = (t) => /^-(\s|$)/.test(t);
+    if (dash(ls[p].t)) {
+      const arr = [];
+      while (p < ls.length && ls[p].n === ind && dash(ls[p].t)) {
+        const rest = ls[p].t.slice(1).trim();
+        if (!rest) {
+          p++;
+          if (p < ls.length && ls[p].n > ind) { const [v, q] = this.block(ls, p, ls[p].n); arr.push(v); p = q; } else arr.push(null);
+        } else if (/^[\w.-]+:(\s|$)/.test(rest)) {
+          ls[p] = { ...ls[p], t: rest, n: ind + 2 };
+          const [v, q] = this.block(ls, p, ind + 2); arr.push(v); p = q;
+        } else { arr.push(this.scalar(rest)); p++; }
+      }
+      return [arr, p];
+    }
+    const obj = {};
+    while (p < ls.length && ls[p].n === ind && !dash(ls[p].t)) {
+      const m = /^("[^"]*"|'[^']*'|[^:]+?):(?:\s+(.*))?$/.exec(ls[p].t);
+      if (!m) throw new Error(`line ${ls[p].k}: expected "key: value"`);
+      const key = this.scalar(m[1]), val = (m[2] || "").trim();
+      p++;
+      if (val === "|") {
+        const buf = []; let base = null;
+        while (p < ls.length && ls[p].n > ind) { base ??= ls[p].n; buf.push(ls[p].raw.slice(Math.min(base, ls[p].n))); p++; }
+        obj[key] = buf.join("\n");
+      } else if (val === "") {
+        if (p < ls.length && (ls[p].n > ind || (ls[p].n === ind && dash(ls[p].t)))) { const [v, q] = this.block(ls, p, ls[p].n); obj[key] = v; p = q; }
+        else obj[key] = null;
+      } else obj[key] = this.scalar(val);
+    }
+    return [obj, p];
+  },
+  merge(a, b) {
+    const o = (x) => x && typeof x === "object" && !Array.isArray(x);
+    if (o(a) && o(b)) { for (const k in b) a[k] = this.merge(a[k], b[k]); return a; }
+    return b;
+  },
+  ex(s) {
+    const S = [];
+    s = s.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, (m) => {
+      S.push(m[0] === '"' && m.includes("#{") ? "`" + m.slice(1, -1).replace(/`/g, "\\`").replace(/#\{/g, "${") + "`" : m);
+      return `\u0000${S.length - 1}\u0000`;
+    });
+    s = s.replace(/!=(?!=)/g, "!==").replace(/(?<![=!<>])==(?!=)/g, "===").replace(/\band\b/g, "&&").replace(/\bor\b/g, "||")
+      .replace(/\bnot\b/g, "!").replace(/\bnil\b/g, "null").replace(/\.each\b/g, ".forEach").replace(/\.size\b/g, ".length");
+    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => S[i]);
+  },
+  lines(text, f) { return text.split(/\r?\n/).map((raw, i) => ({ raw, f, t: this.strip(raw).trim(), n: raw.length - raw.trimStart().length, k: i + 1 })); },
+  compile(text, ctx = { seen: new Set() }, name = "main") {
+    const ls = this.lines(text, name);
+    const data = [], out = [], st = [];
+    const scopes = [new Set(["w", "a", "b", "api", "log", "puts", "rand", "pick", "toast", "spawn", "T", "Util", "Fac", "Data", "World", "Engine", "Toast", "Renderer", "addEntity", "freeFloor", "isSolid", "inBounds", "applyItem", "newWorld", "startGame"])];
+    const E = (s) => this.ex(s);
+    const open = (c, params, fn = true) => { st.push({ c, fn }); if (fn) scopes.push(new Set(params)); };
+    const line = (s) => {
+      let m;
+      if (s === "end") { const e = st.pop(); if (!e) throw new Error('unexpected "end"'); if (e.fn) scopes.pop(); return e.c; }
+      if (s === "else") return "} else {";
+      if ((m = /^elsif\s+(.+)$/.exec(s))) return `} else if (${E(m[1])}) {`;
+      if ((m = /^if\s+(.+)$/.exec(s))) { open("}", [], false); return `if (${E(m[1])}) {`; }
+      if ((m = /^unless\s+(.+)$/.exec(s))) { open("}", [], false); return `if (!(${E(m[1])})) {`; }
+      if ((m = /^while\s+(.+)$/.exec(s))) { open("}", [], false); return `while (${E(m[1])}) {`; }
+      if ((m = /^for\s+(\w+)\s+in\s+(.+)$/.exec(s))) { open("}", [], false); return `for (const ${m[1]} of ${E(m[2])}) {`; }
+      if ((m = /^on\s+(\w+)$/.exec(s))) { open("});", ["w", "a", "b"]); return `Engine.on("${m[1]}", (w, a, b) => {`; }
+      if ((m = /^effect\s+(\w+)$/.exec(s))) { open("};", ["w", "a", "b"]); return `Engine.effects.${m[1]} = (w, a, b) => {`; }
+      if ((m = /^action\s+(\S+)$/.exec(s))) { open("};", ["w", "a"]); return `Engine.actions[${JSON.stringify(m[1])}] = (w) => { var a = w.players[0];`; }
+      if ((m = /^def\s+(\w+)\s*(?:\((.*)\))?$/.exec(s))) { open("}", (m[2] || "").match(/\w+/g) || []); return `function ${m[1]}(${m[2] || ""}) {`; }
+      if ((m = /^(\w+)\.times(?:\s+do(?:\s*\|(\w+)\|)?)?$/.exec(s))) { open("}", [], false); const v = m[2] || "_i"; return `for (var ${v} = 0; ${v} < ${m[1]}; ${v}++) {`; }
+      if ((m = /^(.*\S)\s+do(?:\s*\|([^|]*)\|)?$/.exec(s))) { open("});", (m[2] || "").match(/\w+/g) || []); return `${E(m[1])}((${m[2] || ""}) => {`; }
+      if ((m = /^(log|puts|toast|spawn)\s+(.+)$/.exec(s))) return `${m[1]}(${E(m[2])});`;
+      if (s === "break") return "break;";
+      if (s === "next") return "continue;";
+      if ((m = /^return(?:\s+(.+))?$/.exec(s))) return `return ${m[1] ? E(m[1]) : ""};`;
+      if ((m = /^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/.exec(s)) && !scopes.some((sc) => sc.has(m[1]))) { scopes[scopes.length - 1].add(m[1]); return `var ${m[1]} = ${E(m[2])};`; }
+      return E(s) + ";";
+    };
+    let i = 0;
+    while (i < ls.length) {
+      const L = ls[i];
+      if (!L.t) { i++; continue; }
+      try {
+        const mm = !st.length && L.n === 0 && /^mesh:\s*(.+)$/.exec(L.t);
+        if (mm) {
+          const id = Util.sanitizeId(mm[1].trim().replace(/^["']|["']$/g, "").split(/[\\/]/).pop().replace(/\.ush$/i, ""));
+          if (ctx.seen.has(id)) { ls.splice(i, 1); continue; }
+          const f = (ctx.files || Data.get().uniscripts || {})[id];
+          if (!f) throw new Error(`mesh: "${mm[1].trim()}" not found`);
+          ctx.seen.add(id);
+          ls.splice(i, 1, ...this.lines(f.code || "", id));
+          continue;
+        }
+        const h = !st.length && L.n === 0 && /^(\w+)(?:\s+([\w.-]+))?:\s*$/.exec(L.t);
+        if (h && (this.KIND[h[1]] || this.SECT.includes(h[1]))) {
+          let j = i + 1;
+          while (j < ls.length && (ls[j].n > 0 || !ls[j].t)) j++;
+          const body = ls.slice(i + 1, j).filter((x) => x.t);
+          const val = body.length ? this.block(body, 0, body[0].n)[0] : {};
+          data.push(this.KIND[h[1]] ? [this.KIND[h[1]], h[2] || h[1], val] : [h[1], null, val]);
+          i = j; continue;
+        }
+        out.push(line(L.t));
+      } catch (e) { throw new Error(`${L.f}.ush line ${L.k}: ${e.message.replace(/^.*?line \d+: /, "")}`); }
+      i++;
+    }
+    if (st.length) throw new Error(`${name}.ush: missing "end"`);
+    return { data, js: out.join("\n") };
+  },
+  load() {
+    const D = Data.get();
+    let changed = false;
+    const ctx = { seen: new Set() };
+    for (const [id, f] of Object.entries(D.uniscripts || {})) {
+      if (!f.enabled || ctx.seen.has(id)) continue;
+      ctx.seen.add(id);
+      try {
+        const r = this.compile(f.code || "", ctx, id);
+        for (const [sec, key, val] of r.data) {
+          changed = true;
+          if (key === null) D[sec] = this.merge(D[sec] || {}, val);
+          else { D[sec] ||= {}; D[sec][key] = Array.isArray(val) ? val : this.merge(D[sec][key] || {}, val); }
+        }
+        new Function("api", "Engine", this.PRE + r.js)(Hook.api(), Engine);
+      } catch (e) { Toast.show(/\.ush/.test(e.message) ? e.message : `${id}.ush: ${e.message}`); }
+    }
+    if (changed) Data.set(D);
+  },
+  ui(ds) {
+    const U = Ed.draft.uniscripts;
+    if (ds.ushExport) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([U[ds.ushExport].code || ""], { type: "text/plain" }));
+      a.download = ds.ushExport + ".ush"; a.click();
+      return true;
+    }
+    if (ds.ushImport !== undefined) {
+      const inp = document.createElement("input");
+      inp.type = "file"; inp.accept = ".ush,text/plain";
+      inp.onchange = async () => {
+        const f = inp.files[0]; if (!f) return;
+        U[Util.sanitizeId(f.name.replace(/\.[^.]*$/, "")) || "imported"] = { enabled: true, code: await f.text() };
+        Ed.render();
+      };
+      inp.click();
+      return true;
+    }
+    if (ds.ushCheck !== undefined) {
+      $("ushOut").textContent = Object.entries(U).map(([id, f]) => { try { this.compile(f.code || "", { seen: new Set([id]), files: U }, id); return `${id}.ush: OK`; } catch (e) { return /\.ush/.test(e.message) ? e.message : `${id}.ush: ${e.message}`; } }).join(" · ");
+      return true;
+    }
+  }
+};
+window.Uniscript = Uni;
+FACT.ush = () => ({ enabled: true, code: "# new uniscript file\n" });
+$("btnUndo").onclick = () => Undo.pop();
+
+function applyAll() {
+  Engine.reset();
+  Uni.load();
+  const D = Data.get(), th = D.theme || {}, S = D.settings;
+  const vars = (o) => Object.entries(o || {}).map(([k, x]) => `--${k === "panel2" ? "panel-2" : k}:${x};`).join("");
+  let st = document.getElementById("themeCss");
+  if (!st) { st = document.createElement("style"); st.id = "themeCss"; document.head.appendChild(st); }
+  st.textContent = `:root,:root[data-theme="dark"]{${vars(th.dark)}${th.mono ? `--mono:${th.mono};` : ""}${th.sans ? `--sans:${th.sans};` : ""}}` +
+    `:root[data-theme="light"]{${vars(th.light)}}@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){${vars(th.light)}}}\n${th.css || ""}`;
+  R3.yaw = S.cam3dYaw; R3.pitch = S.cam3dPitch; R3.dist = S.cam3dDist; R3.fp = 0;
+  document.title = T("title");
+  Hook.run("onBoot", World.w);
+  ["Follow: on", "Follow: off", "Full screen", "Exit full screen", "3D: on", "3D: off", "Camera: orbit", "Camera: first person", "Controlling:", "Giving to factions", "Talking to factions", "3D"].forEach((s) => L(s));
+  localizeDom(document.body);
+  syncSidebar();
+  Viewer.apply();
+  Full.sync();
+}
+
+function setLive(t) {
+  const w = World.w;
+  if (!w) return;
+  let v = t.value;
+  if (t.dataset.type === "num") { v = Number(v); if (!Number.isFinite(v)) return; }
+  else if (t.dataset.type === "item" && v === "") v = null;
+  Util.setPath(w, t.dataset.live, v);
+  Renderer.draw(); Ed.drawLive();
+}
+
+function set3D(on) {
+  const D = Data.get();
+  D.settings.view3d = on;
+  Data.set(D);
+  syncSidebar();
+  Renderer.draw();
+}
+
+const R3 = {
+  yaw: 0, pitch: 0.9, dist: 14, fp: 0, cache: new Map(),
+  spr(sp) {
+    const k = JSON.stringify(sp);
+    let c = this.cache.get(k);
+    if (!c) { c = document.createElement("canvas"); c.width = c.height = 64; Sprites.draw(c.getContext("2d"), sp, 0, 0, 64); this.cache.set(k, c); }
+    return c;
+  },
+  shade(hex, f) {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || ""), n = m ? parseInt(m[1], 16) : 0x888888;
+    const c = (s) => Math.round(Util.clamp(((n >> s) & 255) * f, 0, 255));
+    return `rgb(${c(16)},${c(8)},${c(0)})`;
+  },
+  draw() {
+    const w = World.w, D = Data.get(), S = D.settings, cv = $("cv3");
+    const W = cv.clientWidth || 600, H = cv.clientHeight || 400;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext("2d");
+    g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#000";
+    g.fillRect(0, 0, W, H);
+    const me = w.players.find((q) => q.id === Touch.pid) || w.players[0];
+    const tx = Util.clamp(me.x, 0, w.W) + 0.5, tz = Util.clamp(me.y, 0, w.H) + 0.5;
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const nrm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+    let cam, f;
+    if (S.cam3dMode === "first") {
+      const cp = Math.cos(this.fp);
+      cam = [tx, S.eyeHeight, tz];
+      f = [-Math.sin(this.yaw) * cp, Math.sin(this.fp), -Math.cos(this.yaw) * cp];
+    } else {
+      const cp = Math.cos(this.pitch);
+      cam = [tx + this.dist * Math.sin(this.yaw) * cp, this.dist * Math.sin(this.pitch), tz + this.dist * Math.cos(this.yaw) * cp];
+      f = nrm([tx - cam[0], 0.3 - cam[1], tz - cam[2]]);
+    }
+    const r = nrm(cross(f, [0, 1, 0])), u = cross(r, f), foc = (H / 2) / Math.tan(S.cam3dFov * Math.PI / 360);
+    const P = (x, y, z) => {
+      const d = [x - cam[0], y - cam[1], z - cam[2]], zc = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+      if (zc < 0.05) return null;
+      return [W / 2 + (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / zc * foc, H / 2 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / zc * foc, zc];
+    };
+    const quad = (pts, col) => {
+      const q = pts.map((p) => P(...p));
+      if (q.some((v) => !v)) return;
+      g.beginPath();
+      q.forEach((v, i) => (i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])));
+      g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = "rgba(0,0,0,.28)"; g.stroke();
+    };
+    const items = [], hgt = S.wallHeight;
+    for (let z = 0; z < w.H; z++) for (let x = 0; x < w.W; x++) {
+      const t = D.tiles[w.grid[z][x]], col = t?.color || "#555555";
+      if (t?.solid) items.push({ d: (x + 0.5 - cam[0]) ** 2 + (z + 0.5 - cam[2]) ** 2, box: [x, z, col] });
+      else quad([[x, 0, z], [x + 1, 0, z], [x + 1, 0, z + 1], [x, 0, z + 1]], this.shade(col, (x + z) % 2 ? 1 : 0.88));
+    }
+    w.entities.forEach((e) => {
+      if (!e.alive || !inBounds(w, e.x, e.y)) return;
+      const d = e.faction ? D.factions[e.faction] : D.entities[e.def];
+      items.push({ d: (e.x + 0.5 - cam[0]) ** 2 + (e.y + 0.5 - cam[2]) ** 2, occ: { x: e.x, y: e.y, g: Names.glyph(e), s: d?.sprite, c: d?.color } });
+    });
+    w.players.forEach((q) => {
+      if ((q.id === "p2" && w.solo) || !inBounds(w, q.x, q.y)) return;
+      const pd = D.players[q.id];
+      items.push({ d: (q.x + 0.5 - cam[0]) ** 2 + (q.y + 0.5 - cam[2]) ** 2, occ: { x: q.x, y: q.y, g: q.downed ? S.downedGlyph : pd.glyph, s: q.downed ? null : pd.sprite, c: "#ffffff", me: q === me } });
+    });
+    items.sort((a, b) => b.d - a.d);
+    for (const it of items) {
+      if (it.box) {
+        const [x, z, col] = it.box, X = x + 1, Z = z + 1, sol = (a, b) => isSolid(w, a, b);
+        if (cam[0] < x && !sol(x - 1, z)) quad([[x, 0, z], [x, 0, Z], [x, hgt, Z], [x, hgt, z]], this.shade(col, 0.5));
+        if (cam[0] > X && !sol(X, z)) quad([[X, 0, z], [X, 0, Z], [X, hgt, Z], [X, hgt, z]], this.shade(col, 0.7));
+        if (cam[2] < z && !sol(x, z - 1)) quad([[x, 0, z], [X, 0, z], [X, hgt, z], [x, hgt, z]], this.shade(col, 0.6));
+        if (cam[2] > Z && !sol(x, Z)) quad([[x, 0, Z], [X, 0, Z], [X, hgt, Z], [x, hgt, Z]], this.shade(col, 0.85));
+        if (cam[1] > hgt) quad([[x, hgt, z], [X, hgt, z], [X, hgt, Z], [x, hgt, Z]], this.shade(col, 1.15));
+      } else {
+        const o = it.occ, b = P(o.x + 0.5, 0, o.y + 0.5), t = P(o.x + 0.5, 0.9, o.y + 0.5);
+        if (!b || !t) continue;
+        const h = Math.abs(b[1] - t[1]), sp = S.useSprites ? Sprites.get(o.s) : null;
+        g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(b[0], b[1], h * 0.4, h * 0.12, 0, 0, 7); g.fill();
+        if (sp) { g.imageSmoothingEnabled = false; g.drawImage(this.spr(sp), b[0] - h / 2, t[1], h, h); }
+        else {
+          g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(b[0] - h * 0.4, t[1], h * 0.8, h);
+          g.fillStyle = o.c || "#dddddd"; g.font = `${Math.max(8, h * 0.7)}px ui-monospace, Menlo, Consolas, monospace`;
+          g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(o.g, b[0], t[1] + h / 2);
+        }
+        if (o.me) { g.strokeStyle = "#7fd1ae"; g.strokeRect(b[0] - h * 0.4, t[1], h * 0.8, h); }
+      }
+    }
+  }
+};
+
+$("v3D").onclick = () => set3D(!Data.get().settings.view3d);
+$("opt3D").onchange = (e) => set3D(e.target.checked);
+$("vRotL").onclick = () => { R3.yaw -= Math.PI / 2; Renderer.draw(); };
+$("vRotR").onclick = () => { R3.yaw += Math.PI / 2; Renderer.draw(); };
+$("vCam").onclick = () => {
+  const D = Data.get();
+  D.settings.cam3dMode = D.settings.cam3dMode === "first" ? "orbit" : "first";
+  Data.set(D); syncSidebar(); Renderer.draw();
+};
+(() => {
+  const c = $("cv3");
+  let d = null;
+  c.addEventListener("pointerdown", (e) => { e.stopPropagation(); d = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); });
+  c.addEventListener("pointermove", (e) => {
+    if (!d) return;
+    R3.yaw -= (e.clientX - d.x) * 0.008;
+    const dy = (e.clientY - d.y) * 0.008;
+    if (Data.get().settings.cam3dMode === "first") R3.fp = Util.clamp(R3.fp - dy, -1, 1);
+    else R3.pitch = Util.clamp(R3.pitch + dy, 0.15, 1.5);
+    d = { x: e.clientX, y: e.clientY };
+    Renderer.draw();
+  });
+  const end = () => { d = null; };
+  c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+  c.addEventListener("wheel", (e) => { e.preventDefault(); R3.dist = Util.clamp(R3.dist * (e.deltaY < 0 ? 0.9 : 1.1), 3, 60); Renderer.draw(); }, { passive: false });
+  window.addEventListener("resize", () => { if (World.w && Data.get().settings.view3d) Renderer.draw(); });
+})();
+
+/* =====================================================================
+   INPUT & BOOT
+   ===================================================================== */
+window.addEventListener("keydown", (e) => {
+  if (!License.accepted()) return;
+  if (License.isOpen() || $("editor").classList.contains("open") || UI.isOpen()) return;
+  if (World.w) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
+    onKey(e.key);
+    return;
+  }
+  if (e.key === Data.get().settings.titleKeyLoad) UI.slotPicker("load");
+  else if (e.key === Data.get().settings.titleKeySolo) startGame(true);
+  else if (e.key === Data.get().settings.titleKeyCoop) startGame(false);
+  else if (e.key === Data.get().settings.titleKeyQuit) { World.w = null; $("screen").textContent = T("goodbye"); }
+});
+
+function startGame(solo) {
+  World.w = newWorld(solo);
+  Undo.stack = [];
+  Hook.run("onNewGame", World.w);
+  logMsg(T("worldShift"));
+  Renderer.draw();
+}
+
+function syncSidebar() {
+  const D = Data.get();
+  $("optSprites").checked = !!D.settings.useSprites;
+  $("opt3D").checked = !!D.settings.view3d;
+  $("v3D").textContent = L(D.settings.view3d ? "3D: on" : "3D: off");
+  $("vCam").textContent = L(D.settings.cam3dMode === "first" ? "Camera: first person" : "Camera: orbit");
+  const line = (pid) => {
+    const p = D.players[pid], k = p.keys;
+    return `<div><b>${Util.esc(p.name)}</b>: ${Util.esc(T("controlsMove"))} ${[k.up, k.left, k.down, k.right].map(Util.keyLabel).join(" ")}
+      · ${Util.esc(T("controlsAttack"))} ${Util.keyLabel(k.attack)} · ${Util.esc(T("controlsEat"))} ${Util.keyLabel(k.eat)}
+      · ${Util.esc(T("controlsPickup"))} ${Util.keyLabel(k.pickup)} · ${Util.esc(T("controlsDrop"))} ${Util.keyLabel(k.drop)}
+      · ${Util.esc(T("controlsTalk"))} ${Util.keyLabel(k.talk)} · ${Util.esc(T("controlsInv"))} ${Util.keyLabel(k.inventory)}</div>`;
+  };
+  $("controlsText").innerHTML = Object.keys(D.players).map(line).join("") +
+    `<div>${Util.esc(T("controlsMenu"))}: ${Util.keyLabel(D.settings.menuKey)} · ${Util.esc(T("controlsQuit"))}: ${Util.keyLabel(D.settings.quitKey)}</div><div>${Util.esc(L("3D"))}: ${Util.keyLabel(D.settings.key3D)} · ${Util.keyLabel(D.settings.camLeftKey)} ${Util.keyLabel(D.settings.camRightKey)}</div>`;
+}
+
+$("btnSolo").onclick = () => startGame(true);
+$("btnCoop").onclick = () => startGame(false);
+$("btnSave").onclick = () => { if (World.w) UI.slotPicker("save"); else Toast.show(T("titleHint")); };
+$("btnLoad").onclick = () => UI.slotPicker("load");
+$("btnMenu").onclick = () => UI.saveLoad();
+$("btnInv").onclick = () => { if (World.w) UI.inventory(World.w.players[0]); };
+$("btnEditor").onclick = () => Ed.open();
+$("btnLicense").onclick = () => License.open(false);
+$("licClose").onclick = () => License.close();
+$("optTheme").onchange = (e) => { document.documentElement.dataset.theme = e.target.checked ? "light" : "dark"; };
+$("optSprites").onchange = (e) => {
+  const D = Data.get();
+  D.settings.useSprites = e.target.checked;
+  Data.set(D);
+  Renderer.draw();
+};
+
+$("licCheck").onchange = (e) => { $("licAccept").disabled = !e.target.checked; };
+$("licAccept").onclick = () => License.accept();
+$("licDecline").onclick = () => License.decline();
+
+$("edClose").onclick = () => Ed.close();
+$("edApply").onclick = () => Ed.apply();
+$("edExport").onclick = () => Ed.exportJSON();
+$("edImport").onclick = () => Ed.importJSON();
+$("edReset").onclick = () => Ed.reset();
+
+$("edNav").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-nav]");
+  if (b) { Ed.section = b.dataset.nav; Ed.render(); }
+});
+
+$("edMain").addEventListener("click", (e) => {
+  if (e.target.id === "lvCv") return Ed.liveClick(e);
+  const b = e.target.closest("button"); if (!b) return;
+  const ds = b.dataset;
+  if (ds.spritePick) { Ed.spriteId = ds.spritePick; return Ed.render(); }
+  if (ds.spriteNew !== undefined) return Ed.addId("sprites", "sprite");
+  if (ds.spriteDel) {
+    if (!confirm(T("confirmDelete"))) return;
+    delete Ed.draft.sprites[ds.spriteDel];
+    Ed.spriteId = null;
+    return Ed.render();
+  }
+  if (ds.tool) { Ed.tool = ds.tool; return Ed.render(); }
+  if (ds.palPick) { Ed.paintChar = ds.palPick; return Ed.render(); }
+  if (ds.palDel !== undefined) {
+    const sp = Ed.currentSprite();
+    if (sp) delete sp.palette[ds.palDel];
+    return Ed.render();
+  }
+  if (ds.palAdd !== undefined) {
+    const sp = Ed.currentSprite(); if (!sp) return;
+    const raw = prompt("One symbol for this colour (not '.'):");
+    if (!raw || raw.length !== 1 || raw === "." || sp.palette[raw]) return;
+    sp.palette[raw] = "#888888";
+    Ed.paintChar = raw;
+    return Ed.render();
+  }
+  if (Uni.ui(ds)) return;
+  if (ds.liveTemplate !== undefined) return Ed.liveTemplate();
+  if (ds.mapAdd) return Ed.addId(ds.mapAdd, ds.factory);
+  if (ds.mapDel) return Ed.delId(ds.mapDel, ds.id);
+  if (ds.arrAdd) return Ed.arrAdd(ds.arrAdd, ds.factory);
+  if (ds.arrDel) return Ed.arrDel(ds.arrDel, +ds.idx);
+});
+
+$("edMain").addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.dataset.palColor !== undefined) {
+    const sp = Ed.currentSprite();
+    if (sp) sp.palette[t.dataset.palColor] = t.value;
+    Ed.drawSpriteCanvas();
+    Ed.drawThumbs();
+    return;
+  }
+  if (t.dataset.uikey !== undefined) {
+    const u = Ed.draft.ui || (Ed.draft.ui = {});
+    if (t.value) u[t.dataset.uikey] = t.value; else delete u[t.dataset.uikey];
+    return;
+  }
+  if (t.dataset.live) return setLive(t);
+  if (t.dataset.path) { setValue(t); Ed.refreshProblems(); }
+});
+
+$("edMain").addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.live) return setLive(t);
+  if (t.dataset.rename) return Ed.rename(t.dataset.rename, t.dataset.old, t.value);
+  if (t.dataset.spriteSize !== undefined) return Ed.resizeSprite(+t.value) || Ed.render();
+  if (t.dataset.path) {
+    setValue(t);
+    if (t.tagName === "SELECT" || t.type === "checkbox") Ed.render(); else Ed.refreshProblems();
+  }
+});
+
+/* =====================================================================
+   TOUCH CONTROLS — same actions as the keyboard, independent of key bindings
+   ===================================================================== */
+const Touch = { pid: "p1" };
+
+function touchVisible() {
+  const m = Data.get().settings.touchControls || "auto";
+  const coarse = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
+  return !!World.w && (m === "on" || (m === "auto" && coarse));
+}
+
+function updateTouch() {
+  if (World.w && World.w.solo) Touch.pid = "p1";
+  $("touch").hidden = !touchVisible();
+  $("tPlayer").hidden = !(World.w && !World.w.solo);
+  $("tPlayer").textContent = `${L("Controlling:")} ${Data.get().players[Touch.pid].name}`;
+}
+
+function runAction(pid, action) {
+  const w = World.w;
+  if (!w) return;
+  if (UI.isOpen() || License.isOpen() || $("editor").classList.contains("open")) return;
+  if (action === "wait") return endTurn({});
+  if (pid === "p2" && w.solo) return;
+  const p = w.players.find((x) => x.id === pid);
+  if (!p) return;
+  const r = doAction(action, p);
+  if (r.turn) endTurn({ moved: !!r.moved, attacked: !!r.attacked });
+}
+
+// pointerdown fires immediately; movement buttons repeat while held
+function wireTouch(btn, fn, repeat = false) {
+  let delay = null, timer = null;
+  const stop = () => { clearTimeout(delay); clearInterval(timer); delay = timer = null; };
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    fn();
+    if (repeat) delay = setTimeout(() => { timer = setInterval(fn, Data.get().settings.touchRepeatMs); }, Data.get().settings.touchRepeatDelayMs);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, stop));
+}
+
+document.querySelectorAll("#touch [data-tm]").forEach((b) => {
+  const act = b.dataset.tm;
+  wireTouch(b, () => runAction(Touch.pid, act), ["up", "down", "left", "right"].includes(act));
+});
+document.querySelectorAll("#touch [data-ta]").forEach((b) => {
+  const act = b.dataset.ta;
+  wireTouch(b, () => {
+    if (act === "menu") { if (World.w) UI.saveLoad(); return; }
+    runAction(Touch.pid, act);
+  });
+});
+$("tPlayer").onclick = () => {
+  Touch.pid = Touch.pid === "p1" ? "p2" : "p1";
+  updateTouch();
+};
+$("touch").oncontextmenu = (e) => e.preventDefault();
+
+/* =====================================================================
+   VIEWER — scroll, zoom, follow the player, full screen
+   ===================================================================== */
+const Viewer = {
+  zoom: 1,
+  follow: true,
+  KEY: "pseudoverse.view",
+  load() {
+    try {
+      const v = JSON.parse(localStorage.getItem(this.KEY) || "null");
+      if (v) { this.zoom = Util.clamp(+v.zoom || 1, 0.25, 4); this.follow = v.follow !== false; }
+    } catch {}
+  },
+  save() {
+    try { localStorage.setItem(this.KEY, JSON.stringify({ zoom: this.zoom, follow: this.follow })); } catch {}
+  },
+  apply() {
+    document.documentElement.style.setProperty("--zoom", this.zoom);
+    const cv = $("cv");
+    if (!cv.hidden && cv.width) {
+      cv.style.width = `${Math.round(cv.width * this.zoom)}px`;
+      cv.style.height = `${Math.round(cv.height * this.zoom)}px`;
+    }
+    $("vFollow").textContent = L(`Follow: ${this.follow ? "on" : "off"}`);
+  },
+  setZoom(z) {
+    this.zoom = Util.clamp(z, Data.get().settings.zoomMin, Data.get().settings.zoomMax);
+    this.save();
+    this.apply();
+    this.center();
+  },
+  fit() {
+    const avail = $("viewer").clientWidth - 6;
+    let natural;
+    if (!$("cv").hidden) natural = $("cv").width;
+    else {
+      document.documentElement.style.setProperty("--zoom", 1);
+      natural = $("screen").scrollWidth;
+    }
+    if (natural > 0) this.setZoom(avail / natural);
+    else this.apply();
+  },
+  center() {
+    if (!this.follow) return;
+    const w = World.w;
+    if (!w) return;
+    const p = w.players.find((x) => x.id === Touch.pid) || w.players[0];
+    if (!p || p.x < 0 || p.y < 0) return;
+    const v = $("viewer");
+    const el = $("cv").hidden ? $("screen") : $("cv");
+    const fx = (p.x + 0.5) / w.W, fy = (p.y + 0.5) / w.H;
+    v.scrollLeft = el.offsetLeft + fx * el.offsetWidth - v.clientWidth / 2;
+    v.scrollTop = el.offsetTop + fy * el.offsetHeight - v.clientHeight / 2;
+  }
+};
+
+const Full = {
+  on() { return document.body.classList.contains("fs"); },
+  async toggle() {
+    const root = document.documentElement;
+    if (!this.on()) {
+      document.body.classList.add("fs");
+      try {
+        if (root.requestFullscreen) await root.requestFullscreen();
+        else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      } catch {}
+    } else {
+      document.body.classList.remove("fs");
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+      } catch {}
+    }
+    this.sync();
+  },
+  sync() {
+    $("vFull").textContent = L(this.on() ? "Exit full screen" : "Full screen");
+    $("fsBtn").textContent = this.on() ? "✕" : "⛶";
+    $("fsBtn").title = this.on() ? "Exit full screen" : "Full screen";
+    Viewer.center();
+  }
+};
+// Keeps the layout in step when the browser itself leaves full screen (for example with Esc).
+["fullscreenchange", "webkitfullscreenchange"].forEach((ev) => document.addEventListener(ev, () => {
+  const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  document.body.classList.toggle("fs", active);
+  Full.sync();
+}));
+
+(() => {
+  const v = $("viewer");
+  let drag = null;
+  // Mouse drag pans the map. Touch uses the browser's native scrolling.
+  v.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, sl: v.scrollLeft, st: v.scrollTop };
+    v.setPointerCapture(e.pointerId);
+    v.classList.add("dragging");
+  });
+  v.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    v.scrollLeft = drag.sl - (e.clientX - drag.x);
+    v.scrollTop = drag.st - (e.clientY - drag.y);
+  });
+  const end = () => { drag = null; v.classList.remove("dragging"); };
+  v.addEventListener("pointerup", end);
+  v.addEventListener("pointercancel", end);
+  v.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    Viewer.setZoom(Viewer.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+  }, { passive: false });
+})();
+
+$("vZoomIn").onclick = () => Viewer.setZoom(Viewer.zoom * 1.25);
+$("vZoomOut").onclick = () => Viewer.setZoom(Viewer.zoom / 1.25);
+$("vFit").onclick = () => Viewer.fit();
+$("vFollow").onclick = () => { Viewer.follow = !Viewer.follow; Viewer.save(); Viewer.apply(); Viewer.center(); };
+$("vFull").onclick = () => Full.toggle();
+$("fsBtn").onclick = () => Full.toggle();
+Viewer.load();
+Viewer.apply();
+
+applyAll();
+Title.show();
+if (!License.accepted()) License.open(true);
+</script>
+</body>
+</html>
