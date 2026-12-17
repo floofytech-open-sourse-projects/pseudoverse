@@ -1,0 +1,169 @@
+
+FLOOFYTECH PSEUDOVERSE
+SOFTWARE USE, MODIFICATION, AND DISTRIBUTION LICENSE
+License Version: 1.0
+Licensor: FloofyTech
+Software: Pseudoverse
+License Classification: Custom Source-Available Software License
+
+
+PREAMBLE
+This Software License Agreement ("Agreement") establishes the terms and conditions governing the use, modification, reproduction, and distribution of the Pseudoverse software development framework ("Software"), developed and maintained by FloofyTech ("Licensor").
+This Agreement is intended to promote software development, technological innovation, and community collaboration while preserving the intellectual property rights, attribution requirements, and identity of the original Software.
+The Licensor permits individuals and organizations to utilize, modify, and adapt the Software for personal, educational, and commercial purposes, subject to the restrictions established herein.
+By exercising any rights granted under this Agreement, the Licensee accepts and agrees to comply with its provisions.
+
+
+ARTICLE I. DEFINITIONS
+1.1. "Software"
+Refers to Pseudoverse, including its source code, executable components, development tools, associated libraries, documentation, and related materials distributed under this Agreement.
+1.2. "Licensor"
+Refers to FloofyTech, the original developer and rights holder of the Software.
+1.3. "Licensee"
+Refers to any individual, organization, corporation, or other legal entity exercising rights granted under this Agreement.
+1.4. "Modified Software"
+Refers to any version of the Software that incorporates alterations, additions, improvements, adaptations, or other modifications to its original source code.
+1.5. "User-Created Content"
+Refers to games, applications, interactive experiences, digital assets, scripts, and other independently developed works created utilizing the Software.
+1.6. "Commercial Distribution"
+Refers to the sale, paid licensing, or other distribution of the Software or Modified Software in exchange for monetary compensation or direct economic consideration.
+
+
+ARTICLE II. GRANT OF LICENSE
+2.1. General Authorization
+Subject to the terms of this Agreement, the Licensor grants the Licensee a non-exclusive, worldwide, royalty-free license to:
+a. Download, install, execute, and utilize the Software.
+b. Access, examine, study, and modify its source code.
+c. Utilize the Software for personal, educational, research, nonprofit, or commercial purposes.
+d. Develop, publish, distribute, and monetize User-Created Content.
+e. Redistribute the Software or Modified Software in accordance with this Agreement.
+2.2. Commercial Development
+Commercial utilization of the Software, including customized or Modified Software, is expressly permitted.
+Licensees may develop and commercially distribute products created using the Software without obtaining additional authorization from the Licensor.
+2.3. Royalty-Free Use
+No royalty, revenue-sharing obligation, subscription fee, or commercial licensing payment shall be required solely for developing, distributing, or monetizing User-Created Content.
+
+
+ARTICLE III. OWNERSHIP OF USER-CREATED CONTENT
+3.1. Independent Ownership
+All intellectual property rights associated with original User-Created Content shall remain with their respective creators or lawful rights holders.
+The Licensor shall not acquire ownership of User-Created Content solely because such content was developed using the Software.
+3.2. Commercial Rights
+Licensees may:
+a. Sell products developed using the Software.
+b. Distribute User-Created Content commercially or noncommercially.
+c. Retain proprietary ownership of independently developed source code.
+d. Apply independent licensing conditions to their original creations.
+e. Monetize User-Created Content without additional authorization from FloofyTech.
+3.3. Exemption from Share-Alike
+User-Created Content shall not automatically become subject to the share-alike requirements of this Agreement.
+Such requirements shall apply exclusively to the Software and modifications derived from its original source code.
+3.4. Embedded Software Components
+Original Pseudoverse components incorporated into distributed products shall remain subject to this Agreement.
+The inclusion of such components shall not, by itself, transfer ownership of independently developed User-Created Content to the Licensor.
+
+
+ARTICLE IV. MODIFICATION AND SHARE-ALIKE
+4.1. Modification Rights
+Licensees are expressly authorized to modify, extend, optimize, and customize the Software for personal, educational, nonprofit, or commercial development purposes.
+4.2. Redistribution of Modified Software
+Licensees distributing Modified Software must:
+a. Preserve all applicable copyright notices.
+b. Identify Pseudoverse as the original Software.
+c. Make the corresponding modified engine source code available to recipients.
+d. Distribute Modified Software under the terms of this Agreement.
+e. Include an accessible copy of this Agreement.
+4.3. Share-Alike Requirements
+Modified Software distributed to third parties shall remain subject to the same licensing conditions as the original Software.
+Licensees shall not impose additional restrictions that conflict with the permissions granted herein.
+4.4. Independent Software
+The share-alike provisions shall not automatically extend to independently developed applications, games, assets, or unrelated software components.
+
+
+ARTICLE V. COMMERCIAL REDISTRIBUTION RESTRICTIONS
+5.1. Prohibition on Commercial Engine Redistribution
+Licensees shall not sell, commercially sublicense, or otherwise monetize the Software or Modified Software as a standalone software engine, development framework, or substantially equivalent competing product without prior written authorization from the Licensor.
+5.2. Permitted Commercial Modifications
+Licensees are permitted to modify the Software to accommodate commercial development requirements.
+Such modifications may be utilized in the creation, operation, and distribution of commercial products.
+5.3. Commercial Products
+The restrictions established in Section 5.1 shall not prohibit:
+a. The commercial distribution of games developed using the Software.
+b. The sale of applications created using Modified Software.
+c. The internal commercial utilization of customized versions of the Software.
+d. The distribution of finished products incorporating necessary runtime components of the Software.
+5.4. Prohibition on Unauthorized Commercial Relicensing
+Licensees shall not relicense the Software or Modified Software as independently owned proprietary engine software.
+No Licensee shall claim exclusive commercial rights over the original Software or its existing codebase.
+
+
+ARTICLE VI. ATTRIBUTION REQUIREMENTS
+6.1. Mandatory Attribution
+All publicly distributed User-Created Content developed using the Software must acknowledge Pseudoverse and its original developer.
+The required attribution shall be:
+"Created using FloofyTech-pseudoverse"
+6.2. Attribution Placement
+Attribution must be reasonably accessible to end users and may appear within:
+a. Application credits.
+b. About or information menus.
+c. Accompanying documentation.
+d. Product descriptions.
+e. Other reasonably accessible notices.
+6.3. Preservation of Copyright Notices
+Licensees shall not remove, conceal, falsify, or misrepresent original copyright notices or licensing information contained within the Software.
+6.4. No Transfer of Ownership
+Compliance with the attribution requirement does not grant ownership rights over Pseudoverse or FloofyTech's intellectual property.
+
+
+ARTICLE VII. TRADEMARKS AND BRAND IDENTITY
+7.1. Reservation of Rights
+All rights held by the Licensor in the Pseudoverse and FloofyTech names, logos, trademarks, and associated brand identifiers are expressly reserved.
+7.2. Unauthorized Representation
+Licensees shall not:
+a. Represent Modified Software as an official FloofyTech release without authorization.
+b. Claim ownership of the original Pseudoverse identity.
+c. Use FloofyTech branding in a manner falsely suggesting endorsement, sponsorship, or affiliation.
+d. Seek registration of the original Pseudoverse name or branding as their exclusive trademark.
+7.3. Permitted Identification
+Licensees may truthfully identify Pseudoverse as the underlying technology used in their products for attribution, documentation, and technical identification purposes.
+
+
+ARTICLE VIII. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE," WITHOUT WARRANTY OF ANY KIND, WHETHER EXPRESS OR IMPLIED.
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR DISCLAIMS ALL WARRANTIES, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+THE LICENSOR DOES NOT WARRANT THAT THE SOFTWARE WILL OPERATE WITHOUT INTERRUPTION, ERROR, OR DEFECT.
+USE OF THE SOFTWARE SHALL BE AT THE LICENSEE'S OWN RISK.
+
+
+ARTICLE IX. LIMITATION OF LIABILITY
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR SHALL NOT BE LIABLE FOR INDIRECT, INCIDENTAL, CONSEQUENTIAL, SPECIAL, OR EXEMPLARY DAMAGES ARISING FROM THE USE, MODIFICATION, OR DISTRIBUTION OF THE SOFTWARE.
+THIS INCLUDES DAMAGES RESULTING FROM LOSS OF DATA, BUSINESS INTERRUPTION, LOSS OF PROFITS, OR SOFTWARE MALFUNCTION.
+
+
+ARTICLE X. TERMINATION
+10.1. Breach of Agreement
+The license granted hereunder shall terminate upon a material violation of this Agreement.
+10.2. Reinstatement
+The Licensor may reinstate terminated rights upon satisfactory correction of the violation.
+10.3. Previously Distributed Works
+Termination of an individual Licensee's rights shall not automatically terminate the rights of compliant third-party recipients.
+10.4. Surviving Provisions
+Provisions concerning intellectual property ownership, attribution, warranty disclaimers, and limitations of liability shall survive termination to the extent legally applicable.
+
+
+ARTICLE XI. RESERVATION OF RIGHTS
+All rights not expressly granted under this Agreement are reserved by their respective rights holders.
+Nothing herein shall be construed as transferring ownership of the original Software, its source code, or FloofyTech's intellectual property to any Licensee.
+
+
+ARTICLE XII. ENTIRE AGREEMENT
+This Agreement constitutes the terms governing use, modification, and redistribution of the Software under this license.
+Any amendment or exception must be expressly authorized by the Licensor.
+If any provision of this Agreement is determined to be unenforceable, the remaining provisions shall continue in effect to the extent permitted by applicable law.
+
+
+END OF LICENSE
+FloofyTech
+Pseudoverse
+Software Use, Modification, and Distribution License
+Version 1.0
